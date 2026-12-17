@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this repository, please cite it as below."
+title: "Quantum Application Lifecycle: open-source tools to decide which quantum application is worth it, today and in the near future"
+type: software
+authors:
+  - family-names: "Maldonado Romo"
+    given-names: "Alberto"
+    affiliation: "Quantum Open Source Foundation (QOSF)"
+repository-code: "https://github.com/MaldoAlberto/quantum-application-lifecycle"
+license: MIT
+version: "0.1.0"
+date-released: "2026-12-17"
+keywords:
+  - quantum computing
+  - application lifecycle
+  - QAOA
+  - error mitigation
+  - quantum error correction
+  - resource estimation

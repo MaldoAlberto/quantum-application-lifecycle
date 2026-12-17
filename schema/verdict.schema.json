@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/MaldoAlberto/quantum-application-lifecycle/schema/verdict.schema.json",
+  "title": "Quantum application lifecycle: per-case verdict",
+  "description": "Results of one case taken through the 8 layers of the lifecycle, with a verdict per hardware horizon. Written by the case notebook from executed values.",
+  "type": "object",
+  "required": ["case_id", "domain", "title", "last_tested", "versions", "instance", "layers",
+               "horizons", "assumptions", "extrapolated", "references"],
+  "additionalProperties": false,
+  "properties": {
+    "case_id": {"type": "string", "pattern": "^[a-z0-9-]+/[a-z0-9-]+$",
+                "description": "<domain>/<case>, same as the directory under cases/"},
+    "domain": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+    "title": {"type": "string", "minLength": 1},
+    "last_tested": {"type": "string", "format": "date",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    "versions": {"type": "object", "minProperties": 1,
+                 "additionalProperties": {"type": "string"},
+                 "description": "tool name -> version string"},
+    "instance": {
+      "type": "object",
+      "required": ["description", "size", "qubits", "data"],
+      "additionalProperties": false,
+      "properties": {
+        "description": {"type": "string"},
+        "size": {"type": ["integer", "string"]},
+        "qubits": {"type": "integer", "minimum": 1},
+        "data": {"enum": ["synthetic", "real"]}
+      }
+    },
+    "layers": {
+      "type": "array", "minItems": 8, "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "phase", "tool", "runs_on", "metric", "value", "unit"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "integer", "minimum": 1, "maximum": 8},
+          "name": {"type": "string"},
+          "phase": {"enum": ["pre-qpu", "qpu", "post-qpu", "estimation-decision"]},
+          "tool": {"type": "string"},
+          "runs_on": {"type": "string"},
+          "metric": {"type": "string"},
+          "value": {"type": ["number", "string", "boolean"]},
+          "unit": {"type": "string"}
+        }
+      }
+    },
+    "horizons": {
+      "type": "array", "minItems": 3, "maxItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["horizon", "decides_it", "tools", "verdict", "would_flip_if"],
+        "additionalProperties": false,
+        "properties": {
+          "horizon": {"enum": ["today", "near-future", "later"]},
+          "decides_it": {"type": "string"},
+          "tools": {"type": "string"},
+          "verdict": {"enum": ["GO", "NO-GO", "INCONCLUSIVE"]},
+          "would_flip_if": {"type": "string"}
+        }
+      }
+    },
+    "assumptions": {"type": "array", "items": {"type": "string"}},
+    "extrapolated": {"type": "array", "items": {"type": "string"}},
+    "references": {"type": "array", "items": {"type": "string"}}
+  }
+}

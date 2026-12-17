@@ -1,0 +1,152 @@
+{
+  "case_id": "optimization/asset-split",
+  "domain": "optimization",
+  "title": "Asset split (weighted MaxCut on a correlation graph) with QAOA",
+  "last_tested": "2026-12-17",
+  "versions": {
+    "numpy": "2.4.6",
+    "networkx": "3.6.1",
+    "pennylane": "0.45.1",
+    "pennylane-catalyst": "0.15.0",
+    "jax": "0.7.1",
+    "optax": "0.2.9",
+    "pytket": "2.18.6",
+    "mitiq": "1.1.0",
+    "cirq-core": "1.6.1",
+    "stim": "1.16.0",
+    "pymatching": "2.4.0",
+    "qsharp": "1.31.0",
+    "qdk": "1.35.0"
+  },
+  "instance": {
+    "description": "8 assets, seeded synthetic sector-factor returns, edges with rho > 0.15, QAOA p = 2",
+    "size": 8,
+    "qubits": 8,
+    "data": "synthetic"
+  },
+  "layers": [
+    {
+      "id": 1,
+      "name": "Formulation",
+      "phase": "pre-qpu",
+      "tool": "networkx + PennyLane qml.dot",
+      "runs_on": "CPU",
+      "metric": "ZZ terms in the cost Hamiltonian",
+      "value": 14,
+      "unit": "terms"
+    },
+    {
+      "id": 2,
+      "name": "Classical baseline",
+      "phase": "pre-qpu",
+      "tool": "NumPy brute force + local search",
+      "runs_on": "CPU",
+      "metric": "local-search approximation ratio",
+      "value": 1.0,
+      "unit": "ratio"
+    },
+    {
+      "id": 3,
+      "name": "Algorithm (ideal simulation)",
+      "phase": "pre-qpu",
+      "tool": "PennyLane + Catalyst qjit + JAX/optax",
+      "runs_on": "CPU+QPU loop",
+      "metric": "ideal QAOA approximation ratio (p=2)",
+      "value": 0.8872,
+      "unit": "ratio"
+    },
+    {
+      "id": 4,
+      "name": "Compilation",
+      "phase": "pre-qpu",
+      "tool": "pytket FullPeepholeOptimise + DefaultMappingPass",
+      "runs_on": "CPU",
+      "metric": "two-qubit gates after routing on a line",
+      "value": 161,
+      "unit": "CZ"
+    },
+    {
+      "id": 5,
+      "name": "Execution + error mitigation",
+      "phase": "qpu",
+      "tool": "Mitiq ZNE + PennyLane default.mixed",
+      "runs_on": "QPU shots + CPU",
+      "metric": "mitigated approximation ratio (ZNE + readout)",
+      "value": 0.8288,
+      "unit": "ratio"
+    },
+    {
+      "id": 6,
+      "name": "Error correction + decoding",
+      "phase": "qpu",
+      "tool": "Stim + PyMatching",
+      "runs_on": "QPU + decoder",
+      "metric": "surface-code Lambda at p = 1e-3",
+      "value": 11.0,
+      "unit": "Lambda"
+    },
+    {
+      "id": 7,
+      "name": "Fault-tolerant resource estimate",
+      "phase": "estimation-decision",
+      "tool": "Microsoft Resource Estimator (qubit_gate_ns_e4, 0.1% budget)",
+      "runs_on": "CPU",
+      "metric": "physical qubits",
+      "value": 27250,
+      "unit": "qubits"
+    },
+    {
+      "id": 8,
+      "name": "Decision",
+      "phase": "estimation-decision",
+      "tool": "go / no-go rule",
+      "runs_on": "CPU",
+      "metric": "all three checks pass",
+      "value": false,
+      "unit": "boolean"
+    }
+  ],
+  "horizons": [
+    {
+      "horizon": "today",
+      "decides_it": "noisy QAOA + ZNE vs classical heuristic",
+      "tools": "PennyLane+Catalyst, pytket, Mitiq",
+      "verdict": "NO-GO",
+      "would_flip_if": "mitigated ratio >= heuristic at a size the heuristic misses; routed CZ < ~201 (exceeded from N=12); ZNE overhead < 1e6x (exceeded from N=12)"
+    },
+    {
+      "horizon": "near-future",
+      "decides_it": "code suppression at device error + EFTQC cost",
+      "tools": "Stim + PyMatching, Resource Estimator (e3, 10%)",
+      "verdict": "NO-GO",
+      "would_flip_if": "device 2q error near 1e-3 (Lambda >> 1, the 8e-3 assumed in Ch. 5 gives ~1.3); shots x runtime below the classical time at an instance classical cannot solve fast"
+    },
+    {
+      "horizon": "later",
+      "decides_it": "FTQC cost + scale curve vs local search",
+      "tools": "Resource Estimator (e4, 0.1%), scale curve",
+      "verdict": "NO-GO",
+      "would_flip_if": "a crossover with local search in the scale curve, with solution quality shown at that N (not modelled here for N > 8)"
+    }
+  ],
+  "assumptions": [
+    "Everything simulated on a laptop CPU; 'runs_on' describes a hybrid deployment",
+    "Noise model stated, not calibrated: depolarizing 3e-4 (1q), 8e-3 (2q), 1.5% readout",
+    "ZNE values are exact expectation values (no shot noise)",
+    "Stim: uniform circuit-level depolarizing noise at one rate p",
+    "Resource Estimator gets logical counts, not a compiled program; 65 shots per solve held fixed for all N",
+    "Error budget 0.1% per shot (FTQC) and 10% (EFTQC)"
+  ],
+  "extrapolated": [
+    "Scale curve: brute force measured up to N = 20, extrapolated beyond",
+    "Scale curve: pytket routing measured up to N = 48, power-law fit for N = 64 and 100",
+    "Scale curve: ZNE overhead is a model from one per-CZ fidelity fitted at N = 8",
+    "Scale curve: rotation depth modelled as p (edge colours + 1)"
+  ],
+  "references": [
+    "arXiv:2402.18412",
+    "arXiv:2511.20947",
+    "arXiv:2609.39922",
+    "arXiv:2103.02202"
+  ]
+}

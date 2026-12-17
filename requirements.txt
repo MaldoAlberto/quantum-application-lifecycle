@@ -1,0 +1,21 @@
+# Pinned versions, last tested 2026-12-17 with Python 3.11.
+# mitiq and cirq-core are NOT listed here: install them with --no-deps so they do not
+# downgrade NumPy (see README "Install"):
+#   pip install --no-deps mitiq==1.1.0 cirq-core==1.6.1
+#   pip install duet sortedcontainers tabulate sympy pandas scipy tqdm
+numpy==2.4.6
+networkx==3.6.1
+matplotlib==3.11.2
+pennylane==0.45.1
+pennylane-catalyst==0.15.0
+jax==0.7.1
+optax==0.2.9
+pytket==2.18.6
+stim==1.16.0
+pymatching==2.4.0
+qsharp==1.31.0
+qdk==1.35.0
+# notebook execution (run_pipeline.py / run_notebook.py)
+nbformat==5.11.1
+nbclient==0.11.0
+ipykernel==7.4.0

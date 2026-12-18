@@ -174,6 +174,10 @@ Next experiment: register a matched-quality target and multiple instances, impro
 
 Suggested ownership: maintain method centrally, domain experts review classical baselines and use cases, compiler/QEC specialists review assumptions, application owner accepts decision requirements, independent reviewer validates evidence. One person can initially fulfill several roles; record conflicts and avoid labeling internal reviews independent.
 
+### Decision-policy pilot
+
+The [controlled synthetic benchmark](benchmarks/decision-policy/README.md) compares restricted policies, a complete point-estimate policy and the interval-based QALC decision engine. Its oracle is a known synthetic generator, not an independent industrial assessment. Use it to inspect false acceptance, false rejection and abstention trade-offs; do not infer real-world savings or scientific superiority from it. The protocol specifies the next held-out application validation.
+
 ### 12. Positioning and claims
 
 Use **Quantum Application Lifecycle: an open methodology for evidence-based quantum application assessment**. Differentiator to investigate: linking classical baselines, physical execution, error management, resource estimation and scenario decisions in one traceable contract. Originality, generality and practical value require a systematic related-work review and external validation; no claim of first, standard status or demonstrated quantum advantage is made.

@@ -716,7 +716,7 @@ def scaling_figure(sc, NS, marks, path):
         a.grid(alpha=0.3, which="major"); a.set_xlim(0, NS[-1] + 5)
     fig.suptitle("Asset-split QAOA (p=2): cost per layer vs number of assets", fontsize=13, weight="bold")
     fig.text(0.5, 0.005, "Synthetic data; all computed on a laptop CPU. Hollow markers and dashed lines are "
-             "extrapolations. No solution quality is modelled for N > 8.", ha="center", fontsize=8.5, color=grey)
+             "extrapolations. No solution quality is modeled for N > 8.", ha="center", fontsize=8.5, color=grey)
     fig.tight_layout(rect=(0, 0.02, 1, 0.96))
     fig.savefig(path, dpi=120)
     plt.close(fig)

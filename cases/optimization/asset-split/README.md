@@ -3,7 +3,7 @@
 > Split 8 assets into two baskets so that correlated assets land in different baskets, and decide
 > whether a QPU is worth it today, in the near future, or later.
 
-**Status:** last tested 2026-12-17. `pipeline.ipynb`: 71 cells, 0 errors, about 2.5 min (145 s) on a laptop CPU.
+**Status:** last tested 2026-12-18. `pipeline.ipynb`: 71 cells, 0 errors, about 2 min (131 s) on a Linux CPU (Python 3.13); validated end to end in Google Colab (Python 3.13): 0 errors, about 5 min (313 s); the stored outputs are from that Colab run.
 
 ![The 8-layer pipeline for this case](figures/pipeline.png)
 
@@ -28,7 +28,7 @@ A PennyLane-only path stays in each layer as a cross-check.
 | 3 | Algorithm | CPU+QPU loop | PennyLane + Catalyst `qjit` + JAX/optax | QAOA ratio 0.852 (p=1), 0.887 (p=2); P(opt) 0.069 |
 | 4 | Compilation | CPU (GPU optional) | pytket `FullPeepholeOptimise` + `DefaultMappingPass` (PennyLane `transpile`) | 2q gates 56 -> 161 on a line at p=2 (PennyLane: 212) |
 | 5 | Noise + mitigation | QPU shots + CPU | Mitiq ZNE, executor = PennyLane `default.mixed` (`qml.mitigate_with_zne`) | ratio 0.769 noisy -> 0.829 ZNE+readout (ideal 0.887); Mitiq = qml to 7e-15 |
-| 6 | Error correction | QPU + decoder | Stim + PyMatching memory experiments (PennyLane rep-code demo) | surface code Lambda = 1.32 at p = 8e-3, 11.0 at p = 1e-3 |
+| 6 | Error correction | QPU + decoder | Stim + PyMatching memory experiments (PennyLane rep-code demo) | surface code Lambda = 1.33 at p = 8e-3, 10.2 at p = 1e-3 |
 | 7 | FT estimate | CPU | Microsoft Resource Estimator, `qdk.estimator.LogicalCounts` (our surface-code formula) | `qubit_gate_ns_e4`, 0.1% budget: d = 5, 27,250 physical qubits (26 T factories), 0.64 ms/shot |
 | 8 | Decision | CPU | one table, go / no-go rule | NO-GO at 8 assets: all three checks fail |
 
@@ -38,7 +38,7 @@ PennyLane-only path vs the multi-tool path, same instance:
 |-------|----------------|------------|
 | 4 | line-routed p=2: 212 CZ, 2q depth 123 | pytket: 161 CZ (-24%), 2q depth 98; degree-3 fragment 176 -> 134 |
 | 5 | 212-CZ circuit: 0.751 -> 0.805 | Mitiq on the 161-CZ pytket circuit: 0.769 -> 0.829; qml ZNE on the same circuit gives the same value |
-| 6 | 3-qubit rep code: 8 -> 40 qubits, fixes X, blind to Z (kept) | surface Lambda 1.32 (p = 8e-3), 11.0 (p = 1e-3, textbook assumes 10) |
+| 6 | 3-qubit rep code: 8 -> 40 qubits, fixes X, blind to Z (kept) | surface Lambda 1.33 (p = 8e-3), 10.2 (p = 1e-3, textbook assumes 10) |
 | 7 | T = 2,510, d = 15, 11,225 physical qubits, no factories | d = 11 at p = 1e-3 (e3, 0.1%): 6,050 algorithm + 251,680 factory qubits; e4: 27,250 in total |
 
 ## Verdict per horizon
@@ -123,9 +123,11 @@ Related work for the whole method is in the [top-level README](../../../README.m
 From the independent review (2026-12-17):
 
 - **Λ error bars.** The Λ fits have no error bars. The surface-code d = 7 point at p = 1e-3 has
-  9 failures (about 33% Poisson error), so Λ = 11.0 is uncertain by roughly ±30%. The repetition
+  about 10 failures (about 30% Poisson error), so Λ ≈ 10 is uncertain by roughly ±30%. Stim is
+  seeded (seed 1), but its counts can differ across Stim versions and CPUs: the 2026-12-17 run gave
+  9 failures and Λ = 11.0, the 2026-12-18 runs (Linux and Colab) gave 10 failures and Λ = 10.2. The repetition
   code at p = 1e-3, d = 7 had 0 failures in 2.4M shots, so its fit uses d = 3 and 5 only; the
-  d = 5 point has 3 failures, so Λ ≈ 112 is an order of magnitude, not a measurement. Future work:
+  d = 5 point has 3 to 4 failures, so its Λ (about 80 to 110) is an order of magnitude, not a measurement. Future work:
   bootstrap or Poisson error bars in `fit_lambda` and the figure, or more shots at 1e-3.
 - **Scale-curve rotation depth.** The curve models rotation depth as p(χ' + 1) with a greedy edge
   colouring (16 at N = 8) while the real circuit has 19. Future work: calibrate the model to the
@@ -148,8 +150,8 @@ From the independent review (2026-12-17):
   pandas ~= 2.1, while this run used numpy 2.4.6 and pandas 3.1.2.
 - **Routing determinism.** pytket routing is not fully deterministic between runs; CZ counts at
   N >= 32 can move by a few percent.
-- **Spanish figure.** Row 6 of `pipeline_es.png` shows more precision ("Λ = 1,32 ... 11,0") than
-  the English one ("1.3 ... 11"). Cosmetic.
+- **Spanish figure.** Row 6 of `pipeline_es.png` shows more precision ("Λ = 1,33 ... 10,2") than
+  the English one ("1.3 ... 10"). Cosmetic.
 - **Data.** Synthetic returns only; a real-market instance is future work.
 
 ## Files
@@ -181,7 +183,8 @@ python run_pipeline.py     # executes pipeline.ipynb in place
 Or open `pipeline.ipynb` in Google Colab: its installation cell installs missing packages and
 fetches the helper modules from the repository.
 
-Pinned versions (last tested 2026-12-17): python 3.11, numpy 2.4.6, pennylane 0.45.1,
+Pinned versions (last tested 2026-12-17 on python 3.11 and 2026-12-18 on python 3.13), numpy 2.4.6 to 2.5.3, pennylane 0.45.1,
 pennylane-catalyst 0.15.0, jax 0.7.1, optax 0.2.9, pytket 2.18.6, mitiq 1.1.0, cirq-core 1.6.1,
 stim 1.16.0, pymatching 2.4.0, qsharp 1.31.0, qdk 1.35.0. mitiq and cirq-core are installed with
-`--no-deps`.
+`--no-deps`; mitiq also needs `--ignore-requires-python` on Python 3.13 (every release declares
+< 3.13, but it is pure Python and runs fine).

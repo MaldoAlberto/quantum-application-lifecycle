@@ -52,7 +52,7 @@ each layer would run in a real hybrid deployment.
 <!-- CASES:START -->
 | Domain | Case | Qubits | Today (NISQ) | Near future (early FT) | Later (full FT) | Last tested |
 |--------|------|--------|--------------|------------------------|-----------------|-------------|
-| optimization | [asset-split](cases/optimization/asset-split/) | 8 | NO-GO | NO-GO | NO-GO | 2026-12-17 |
+| optimization | [asset-split](cases/optimization/asset-split/) | 8 | NO-GO | NO-GO | NO-GO | 2026-12-18 |
 <!-- CASES:END -->
 
 This table is generated from each case's `verdict.json` by `python tools/build_cases_table.py`;

@@ -1,0 +1,238 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "QALC decision evidence v0.2 draft",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "case_id",
+    "protocol_id",
+    "source_revision",
+    "intent",
+    "protocol_notes",
+    "horizons"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.2.0-draft"
+    },
+    "case_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+/[a-z0-9-]+$"
+    },
+    "protocol_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "intent": {
+      "enum": [
+        "research",
+        "deployment"
+      ]
+    },
+    "protocol_notes": {
+      "type": "string",
+      "minLength": 1
+    },
+    "horizons": {
+      "type": "object",
+      "required": [
+        "today",
+        "near-future",
+        "later"
+      ],
+      "properties": {
+        "today": {
+          "$ref": "#/$defs/scenario"
+        },
+        "near-future": {
+          "$ref": "#/$defs/scenario"
+        },
+        "later": {
+          "$ref": "#/$defs/scenario"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "check": {
+      "type": "object",
+      "required": [
+        "id",
+        "metric",
+        "unit",
+        "direction",
+        "threshold",
+        "interval",
+        "kind",
+        "admissible",
+        "source",
+        "rationale"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "metric": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "direction": {
+          "enum": [
+            "minimum",
+            "maximum"
+          ]
+        },
+        "threshold": {
+          "type": "number"
+        },
+        "interval": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "lower",
+                "upper"
+              ],
+              "properties": {
+                "lower": {
+                  "type": "number"
+                },
+                "upper": {
+                  "type": "number"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "kind": {
+          "enum": [
+            "analytical",
+            "simulation",
+            "hardware",
+            "estimate",
+            "extrapolation",
+            "missing"
+          ]
+        },
+        "admissible": {
+          "type": "boolean"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "missing"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "interval": {
+                "type": "null"
+              },
+              "admissible": {
+                "const": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "admissible": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "interval": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "scenario": {
+      "type": "object",
+      "required": [
+        "profile",
+        "basis",
+        "gates"
+      ],
+      "properties": {
+        "profile": {
+          "type": "string",
+          "minLength": 1
+        },
+        "basis": {
+          "enum": [
+            "measured",
+            "modeled",
+            "mixed"
+          ]
+        },
+        "gates": {
+          "type": "object",
+          "required": [
+            "quality",
+            "cost",
+            "feasibility"
+          ],
+          "properties": {
+            "quality": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/check"
+              }
+            },
+            "cost": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/check"
+              }
+            },
+            "feasibility": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/check"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

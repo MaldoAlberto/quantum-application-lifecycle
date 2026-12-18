@@ -1,0 +1,197 @@
+{
+  "case_id": "optimization/asset-split",
+  "protocol_id": "retrospective-demo-not-preregistered",
+  "source_revision": "verdict.json blob 35adc8f68b1eab1b69d390c9c202aeafae5f15c1; case README blob 2721271caa84408edab2aee2c3b2992f49588f9a",
+  "intent": "deployment",
+  "horizons": {
+    "today": {
+      "profile": "NISQ synthetic noise; reported QAOA p=2 with ZNE",
+      "basis": "modeled",
+      "conditional": true,
+      "verdict": "INCONCLUSIVE",
+      "gates": {
+        "quality": {
+          "status": "UNKNOWN",
+          "checks": {
+            "matched-quality": {
+              "status": "UNKNOWN",
+              "margin": null,
+              "reason": "Retrospective diagnostic only: mitigated expectation is not matched feasible sampled quality.",
+              "metric": "Matched feasible solution quality",
+              "unit": "ratio",
+              "threshold": 1.0,
+              "direction": "minimum",
+              "evidence_kind": "simulation",
+              "interval": {
+                "lower": 0.8288,
+                "upper": 0.8288
+              },
+              "admissible": false,
+              "source": "https://github.com/MaldoAlberto/quantum-application-lifecycle/tree/main/cases/optimization/asset-split"
+            }
+          }
+        },
+        "cost": {
+          "status": "UNKNOWN",
+          "checks": {
+            "matched-time": {
+              "status": "UNKNOWN",
+              "margin": null,
+              "reason": "No matched-quality end-to-end wall-time ratio.",
+              "metric": "Matched-quality end-to-end quantum / classical wall-time ratio",
+              "unit": "ratio",
+              "threshold": 1,
+              "direction": "maximum",
+              "evidence_kind": "missing",
+              "interval": null,
+              "admissible": false,
+              "source": "https://github.com/MaldoAlberto/quantum-application-lifecycle/tree/main/cases/optimization/asset-split"
+            }
+          }
+        },
+        "feasibility": {
+          "status": "UNKNOWN",
+          "checks": {
+            "reliability": {
+              "status": "UNKNOWN",
+              "margin": null,
+              "reason": "No preregistered deployment budget or full-application success distribution. 0.99 is an illustrative target only.",
+              "metric": "Full application success probability at registered resource budget",
+              "unit": "probability",
+              "threshold": 0.99,
+              "direction": "minimum",
+              "evidence_kind": "missing",
+              "interval": null,
+              "admissible": false,
+              "source": "https://github.com/MaldoAlberto/quantum-application-lifecycle/tree/main/cases/optimization/asset-split"
+            }
+          }
+        }
+      }
+    },
+    "near-future": {
+      "profile": "EFTQC modeled hardware; no deployment approval",
+      "basis": "modeled",
+      "conditional": true,
+      "verdict": "INCONCLUSIVE",
+      "gates": {
+        "quality": {
+          "status": "UNKNOWN",
+          "checks": {
+            "matched-quality": {
+              "status": "UNKNOWN",
+              "margin": null,
+              "reason": "No matched-quality evidence for this logical scenario.",
+              "metric": "Matched feasible solution quality",
+              "unit": "ratio",
+              "threshold": 1.0,
+              "direction": "minimum",
+              "evidence_kind": "missing",
+              "interval": null,
+              "admissible": false,
+              "source": "https://github.com/MaldoAlberto/quantum-application-lifecycle/tree/main/cases/optimization/asset-split"
+            }
+          }
+        },
+        "cost": {
+          "status": "UNKNOWN",
+          "checks": {
+            "matched-time": {
+              "status": "UNKNOWN",
+              "margin": null,
+              "reason": "No matched-quality end-to-end wall-time ratio.",
+              "metric": "Matched-quality end-to-end quantum / classical wall-time ratio",
+              "unit": "ratio",
+              "threshold": 1,
+              "direction": "maximum",
+              "evidence_kind": "missing",
+              "interval": null,
+              "admissible": false,
+              "source": "https://github.com/MaldoAlberto/quantum-application-lifecycle/tree/main/cases/optimization/asset-split"
+            }
+          }
+        },
+        "feasibility": {
+          "status": "UNKNOWN",
+          "checks": {
+            "reliability": {
+              "status": "UNKNOWN",
+              "margin": null,
+              "reason": "No preregistered deployment budget or full-application success distribution. 0.99 is an illustrative target only.",
+              "metric": "Full application success probability at registered resource budget",
+              "unit": "probability",
+              "threshold": 0.99,
+              "direction": "minimum",
+              "evidence_kind": "missing",
+              "interval": null,
+              "admissible": false,
+              "source": "https://github.com/MaldoAlberto/quantum-application-lifecycle/tree/main/cases/optimization/asset-split"
+            }
+          }
+        }
+      }
+    },
+    "later": {
+      "profile": "FTQC modeled hardware; 27250 physical qubits estimated",
+      "basis": "modeled",
+      "conditional": true,
+      "verdict": "INCONCLUSIVE",
+      "gates": {
+        "quality": {
+          "status": "UNKNOWN",
+          "checks": {
+            "matched-quality": {
+              "status": "UNKNOWN",
+              "margin": null,
+              "reason": "No matched-quality evidence for this logical scenario.",
+              "metric": "Matched feasible solution quality",
+              "unit": "ratio",
+              "threshold": 1.0,
+              "direction": "minimum",
+              "evidence_kind": "missing",
+              "interval": null,
+              "admissible": false,
+              "source": "https://github.com/MaldoAlberto/quantum-application-lifecycle/tree/main/cases/optimization/asset-split"
+            }
+          }
+        },
+        "cost": {
+          "status": "UNKNOWN",
+          "checks": {
+            "matched-time": {
+              "status": "UNKNOWN",
+              "margin": null,
+              "reason": "Reported FT solve estimate about 41 ms vs <0.1 ms classical, but no comparable quality, training time or complete cost boundary.",
+              "metric": "Matched-quality end-to-end quantum / classical wall-time ratio",
+              "unit": "ratio",
+              "threshold": 1,
+              "direction": "maximum",
+              "evidence_kind": "missing",
+              "interval": null,
+              "admissible": false,
+              "source": "https://github.com/MaldoAlberto/quantum-application-lifecycle/tree/main/cases/optimization/asset-split"
+            }
+          }
+        },
+        "feasibility": {
+          "status": "UNKNOWN",
+          "checks": {
+            "reliability": {
+              "status": "UNKNOWN",
+              "margin": null,
+              "reason": "No preregistered deployment budget or full-application success distribution. 0.99 is an illustrative target only.",
+              "metric": "Full application success probability at registered resource budget",
+              "unit": "probability",
+              "threshold": 0.99,
+              "direction": "minimum",
+              "evidence_kind": "missing",
+              "interval": null,
+              "admissible": false,
+              "source": "https://github.com/MaldoAlberto/quantum-application-lifecycle/tree/main/cases/optimization/asset-split"
+            }
+          }
+        }
+      }
+    }
+  }
+}

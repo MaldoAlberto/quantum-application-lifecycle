@@ -19,6 +19,11 @@ The repository is organized **by application**: the method lives at the top leve
 application is a case study under `cases/`. New cases are added over time
 (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
+For the proposed formal contracts, evidence requirements and decision evaluator, see
+[Methodology v0.2 (draft)](METHODOLOGY.md). Existing case verdicts are unchanged.
+See the [controlled synthetic decision-policy benchmark](benchmarks/decision-policy/README.md)
+for the risk/abstention trade-off (not a real-world validation).
+
 ## The lifecycle: 4 phases, 8 layers
 
 | Phase | Layers | Question it answers |

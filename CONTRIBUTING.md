@@ -51,3 +51,12 @@ changed `verdict.json` (and the regenerated table), is encouraged. The version h
 - **Honest claims.** Write "we did not find", never "first". Limit every verdict to the instance
   studied. Label extrapolations.
 - **No secrets and no personal paths** in any committed file.
+
+## Optional decision evidence (v0.2 draft)
+
+For cases using the proposed [methodology specification](METHODOLOGY.md), register a protocol
+and store an optional decision evidence sidecar. See [decision evidence schema](schema/decision-evidence.schema.json).
+Run `python -m pip install -r requirements-methodology.txt` and
+`python tools/evaluate_decision.py examples/asset-split.evidence.json` to inspect the illustrative
+retrospective example. Run `python -m unittest discover -s tests -v` before submitting changes.
+This optional evaluator does not replace the existing case verdict or table generation.

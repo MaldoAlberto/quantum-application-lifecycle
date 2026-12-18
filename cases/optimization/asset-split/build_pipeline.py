@@ -2,12 +2,45 @@
 import os
 os.chdir(os.path.dirname(os.path.abspath(__file__)))  # run from any directory
 
+import re
+
 import nbformat as nbf
 
 nb = nbf.v4.new_notebook()
 C = []
-md = lambda s: C.append(nbf.v4.new_markdown_cell(s.strip()))
 code = lambda s: C.append(nbf.v4.new_code_cell(s.strip()))
+
+# Colab strips CSS (style attributes, <style>, classes), so a colored box is built from what it
+# keeps: a one-cell table with bgcolor for the colored title band, and a blockquote for the body
+# (blockquotes wrap long text, render math and can hold a collapsible <details> answer).
+GREEN, GREEN_FG, BLUE, BLUE_FG = "#e6f4ea", "#137333", "#e8f0fe", "#1967d2"
+
+def _band(label, bg, fg):
+    return (f'<table width="100%"><tr><td bgcolor="{bg}"><font color="{fg}"><b>{label}</b></font>'
+            '</td></tr></table>')
+
+def _quote(text):
+    return "\n".join("> " + l if l.strip() else ">" for l in text.strip("\n").splitlines())
+
+def boxify(s):
+    """In plain words -> green box; Check your understanding -> blue box with a hidden answer;
+    <!--key[: label]--> ... <!--/key--> -> green 'Key takeaways' box."""
+    s = re.sub(r'<div class="alert alert-block alert-success">\s*<b>In plain words\.</b>\s*(.*?)\s*</div>',
+               lambda m: _band("🟢 In plain words", GREEN, GREEN_FG) + "\n\n" + _quote(m.group(1)),
+               s, flags=re.S)
+    s = re.sub(r'<div class="alert alert-block alert-info">\s*<b>Check your understanding\.</b>\s*(.*?)\s*'
+               r'<details><summary>Show the answer</summary>\s*(.*?)\s*</details>\s*</div>',
+               lambda m: _band("🔵 Check your understanding", BLUE, BLUE_FG) + "\n\n" + _quote(
+                   m.group(1) + "\n\n<details><summary><b>Show the answer</b></summary>\n\n"
+                   + m.group(2) + "\n\n</details>"),
+               s, flags=re.S)
+    s = re.sub(r'<!--key(?::\s*(.*?))?-->\s*(.*?)\s*<!--/key-->',
+               lambda m: _band("💡 " + (m.group(1) or "Key takeaways"), GREEN, GREEN_FG) + "\n\n"
+               + _quote(m.group(2)),
+               s, flags=re.S)
+    return s
+
+md = lambda s: C.append(nbf.v4.new_markdown_cell(boxify(s.strip())))
 
 # ---------------------------------------------------------------- front matter
 md(r"""
@@ -26,8 +59,9 @@ classically, run QAOA, compile it for a device with limited connectivity, add no
 it, protect it with error correction, estimate what a fault-tolerant machine would need, and
 finally decide. Each step uses one free tool with one job, and each step hands one number to the
 next. The point is not to show that QAOA wins. It is to show **how you would know** if it did,
-with free, open-source tools, for three hardware horizons: today's noisy devices (NISQ), early
-fault-tolerant machines in the near future, and full fault tolerance later.
+with free, open-source tools, for three hardware horizons: today's noisy intermediate-scale quantum devices
+(NISQ), early fault-tolerant quantum computers in the near future (EFTQC), and full fault tolerance
+later (FTQC).
 
 The problem is weighted MaxCut on the asset-correlation graph:
 
@@ -48,16 +82,26 @@ ticker names are placeholders. Every quantum result here is a **simulation** on 
 Nothing ran on hardware. The noise model uses typical superconducting-like error rates, not the
 calibration of any specific device.
 
-**Who this is for.** You need basic Python and the idea that a qubit is measured as 0 or 1 with some
-probability. Every technical term is defined in the [Glossary](../../../GLOSSARY.md) and each chapter opens
-with a green **In plain words** box: you can read only those boxes and the chapter summaries for a
-first pass, then come back for the code.
+**Reproducibility.** Every random step is seeded: the data (seed 7), the multi-start local search
+(seed 0) and the Stim samplers (seed 1); QAOA starts from fixed linear ramps. A rerun gives the same
+numbers, with two exceptions: wall-clock times depend on your machine, and Stim's sampled failure
+counts can shift slightly with the Stim version or CPU even with the same seed, so the fitted
+$\Lambda$ values in Chapter 6 may move in the second digit.
+
+**Who this is for.** For a first pass you need only basic Python and the idea that a qubit is
+measured as 0 or 1 with some probability: each chapter opens with a green 🟢 **In plain words** box,
+and reading only those boxes and the chapter summaries gives you the whole story. Green 💡 **Key
+takeaways** boxes explain what each result means, and blue 🔵 **Check your understanding** boxes ask
+a short question; click **Show the answer** to reveal it. The full text and
+the code assume an introductory quantum computing course (Pauli operators, circuits, noise). Every
+technical term is defined in the [Glossary](https://github.com/MaldoAlberto/quantum-application-lifecycle/blob/main/GLOSSARY.md), and each acronym is spelled out
+the first time it appears.
 """)
 
 md(r"""
 ## Table of Contents
 
-- [Glossary of terms (separate page)](../../../GLOSSARY.md)
+- [Glossary of terms (separate page)](https://github.com/MaldoAlberto/quantum-application-lifecycle/blob/main/GLOSSARY.md)
 - [Why this tutorial matters](#why-this-tutorial-matters)
 - [Installation](#installation)
 - [Imports](#imports)
@@ -138,9 +182,9 @@ Every tool is free and local, and the tools come from different vendors and comm
 | 7 | FT resource estimate | Microsoft Resource Estimator (`qdk` / `qsharp`) | our surface-code formula |
 | 8 | Decision | one table, one rule | |
 
-Skip one layer and the chain breaks. You cannot judge a QAOA ratio without the classical baseline,
-the noise study runs the wrong circuit without compilation, and nobody knows what the hardware
-roadmap must deliver without the resource estimate. Chapter 8 turns all of this into an explicit
+Each layer needs the one before it, so we go in order: a QAOA ratio means little without the
+classical baseline, the noise study needs the compiled circuit, and the resource estimate tells us
+what the hardware roadmap must deliver. Chapter 8 turns all of this into an explicit
 rule for when to use the QPU.
 """)
 
@@ -151,9 +195,11 @@ md(r"""
 
 Everything runs on simulators, locally or in Google Colab. No account, no API key, no cloud job.
 The cell below installs only the packages that are missing, at the versions this notebook was last
-tested with (2026-12-17). Mitiq and cirq-core are installed with `--no-deps` so they do not
+tested with (2026-12-17 on Python 3.11 and 2026-12-18 on Python 3.13). Mitiq and cirq-core are installed with `--no-deps` so they do not
 downgrade NumPy; their pure-Python dependencies (duet, sortedcontainers, tabulate, sympy, pandas,
-scipy, tqdm) are installed separately. The helper modules `qfin.py` and `pipeline.py` must sit
+scipy, tqdm) are installed separately. Every Mitiq release declares Python < 3.13, but Mitiq is
+pure Python and runs fine on 3.13 (the current Colab runtime), so it is installed with
+`--ignore-requires-python`. The helper modules `qfin.py` and `pipeline.py` must sit
 next to the notebook; if they are missing (for example in Colab), the cell clones
 [the repository](https://github.com/MaldoAlberto/quantum-application-lifecycle) and moves into
 `cases/optimization/asset-split`.
@@ -184,7 +230,7 @@ missing_nd = [pkg for module, pkg in no_deps.items() if importlib.util.find_spec
 if missing:
     subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", *missing])
 if missing_nd:
-    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "--no-deps", *missing_nd])
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "--no-deps", "--ignore-requires-python", *missing_nd])
 print("missing before install:", (missing + missing_nd) or "none")
 """)
 
@@ -251,8 +297,8 @@ and 14 pair terms.
 **Runs on (hybrid deployment):** CPU
 
 * **Step:** turn the business question into a cost function a quantum computer can evaluate.
-  Basket assignment $z\in\{0,1\}^n$, cut value $C(z)=\sum_{(i,j)\in E}\rho_{ij}[z_i\neq z_j]$.
-  With $z_i\to Z_i$, $C=\sum_{(i,j)} \tfrac{w_{ij}}{2}(1-Z_iZ_j)$ (an Ising Hamiltonian).
+  Basket assignment $z\in\{0,1\}^n$, cut value $C(z)=\sum_{(i,j)\in E}w_{ij}\,[z_i\neq z_j]$.
+  With $z_i\mapsto(1-Z_i)/2$, $C=\sum_{(i,j)\in E} \tfrac{w_{ij}}{2}(1-Z_iZ_j)$ (an Ising Hamiltonian).
 * **Tool:** `qfin` (data, graph) + `qml.dot` (Hamiltonian).
 * **Measures:** problem size: qubits and Hamiltonian terms.
 * **Next layer needs:** the exact objective, so the classical baseline and QAOA score the same thing.
@@ -270,11 +316,13 @@ md(r"""
 
 ### 1.2 Reading the output
 
+<!--key-->
 One qubit per asset, one $Z_iZ_j$ term per correlated pair: 8 qubits and 14 terms. The graph also
 has 8 **triangles** (three assets that are all pairwise correlated). A triangle can never be fully
 cut: at least one of its three edges stays inside a basket. Triangles matter again in Chapter 3,
 where we remove some edges from the quantum circuit, and in Chapter 4, where fewer edges means
 fewer two-qubit gates.
+<!--/key-->
 """)
 md(r"""
 <div class="alert alert-block alert-info">
@@ -282,7 +330,7 @@ md(r"""
 Hamiltonian equals the brute-force optimum?
 <details><summary>Show the answer</summary>
 
-Because every later layer scores against that Hamiltonian. If the rewrite $z_i\to Z_i$ had a sign or
+Because every later layer scores against that Hamiltonian. If the rewrite $z_i\mapsto(1-Z_i)/2$ had a sign or
 factor error, QAOA would optimize a different problem and every ratio downstream would be wrong
 while still looking plausible. The check costs nothing at 8 qubits and catches that mistake at the
 first layer.
@@ -307,7 +355,7 @@ md(r"""
 <div class="alert alert-block alert-success">
 <b>In plain words.</b> Before touching a quantum computer, solve the same problem on a laptop. With
 8 assets there are only 256 possible splits, so the laptop simply tries them all. Result: the exact
-best split in well under 0.1 ms. Every quantum number later is measured against this.
+best split in a fraction of a millisecond. Every quantum number later is measured against this.
 </div>
 
 <a id="sec-2-1"></a>
@@ -318,7 +366,7 @@ best split in well under 0.1 ms. Every quantum number later is measured against 
 
 * **Step:** solve the same problem classically before touching a quantum computer.
 * **Tool:** NumPy brute force over all $2^n$ splits (exact), plus two cheap heuristics: greedy
-  placement + 1-flip local search, and best of 20 random starts + local search.
+  placement + 1-flip local search (LS), and best of 20 random starts + local search (20-start LS).
   Goemans-Williamson is skipped because `cvxpy` is not installed.
 * **Measures:** cut value and wall-clock time.
 * **Next layer needs:** $C^*$, the denominator of every approximation ratio below, and a time to beat.
@@ -343,13 +391,15 @@ md(r"""
 
 ### 2.2 What the baseline tells us
 
-Brute force finds $C^* = 3.186$ in well under 0.1 ms, and the Hamiltonian check passes. The greedy
+<!--key-->
+Brute force finds $C^* = 3.186$ in a fraction of a millisecond (the printout gives your machine's time), and the Hamiltonian check passes. The greedy
 heuristic alone reaches a ratio of 0.937; twenty random starts with local search reach the optimum
 (ratio 1.000) in a few milliseconds. The optimal split puts one or two assets from each sector in each
 basket, which is the diversification we asked for.
 
 This sets the bar for everything that follows: a quantum method must reach a ratio close to
 **1.000**, not just "high", and do it in a comparable time once every cost is counted.
+<!--/key-->
 """)
 md(r"""
 <div class="alert alert-block alert-info">
@@ -358,7 +408,7 @@ ratio of 0.95. Is that good news?
 <details><summary>Show the answer</summary>
 
 Not for this instance. A 20-start local search already reaches 1.000 in a few milliseconds, and brute force
-proves it optimal in well under 0.1 ms. A ratio of 0.95 is only meaningful at a size where the classical
+proves it optimal in a fraction of a millisecond. A ratio of 0.95 is only meaningful at a size where the classical
 methods stop reaching the optimum or become slow, which is why the baseline comes first.
 
 </details>
@@ -367,7 +417,7 @@ methods stop reaching the optimum or become slow, which is why the baseline come
 md(r"""
 ### Chapter 2 summary
 
-- **Exact:** $C^* = 3.186$ by brute force over 256 splits in well under 0.1 ms.
+- **Exact:** $C^* = 3.186$ by brute force over 256 splits in a fraction of a millisecond.
 - **Heuristics:** greedy + local search 0.937; 20-start local search 1.000 in a few milliseconds.
 - **Hand-off:** $C^*$ (the denominator of every ratio) and a time to beat.
 """)
@@ -386,7 +436,7 @@ the optimum, and the optimal split shows up in about 7% of the shots.
 </div>
 
 QAOA (Farhi, Goldstone and Gutmann, 2014) prepares
-$|\gamma,\beta\rangle = \prod_{k=1}^{p} e^{-i\beta_k B}\,e^{-i\gamma_k C}\,|+\rangle^{\otimes n}$ with the
+$|\gamma,\beta\rangle = e^{-i\beta_p B}\,e^{-i\gamma_p C}\cdots e^{-i\beta_1 B}\,e^{-i\gamma_1 C}\,|+\rangle^{\otimes n}$ with the
 mixer $B=\sum_i X_i$, and tunes the $2p$ angles to maximize $\langle C\rangle$.
 
 <a id="sec-3-1"></a>
@@ -422,7 +472,7 @@ P_opt = {p: optimum_probability(n, p, E, W, qaoa[("full", p)][1]) for p in (1, 2
 for p in (1, 2):
     print(f"p={p} full: P(optimal split) = {P_opt[p]:.3f}  -> shots for 99% chance to see it: "
           f"{int(np.ceil(np.log(0.01)/np.log(1-P_opt[p])))}")
-print(f"compile (first variant, incl. optimisation) p=1 {compile_s[1]:.1f}s, p=2 {compile_s[2]:.1f}s | layer total {t_qaoa:.1f}s")
+print(f"compile (first variant, incl. optimization) p=1 {compile_s[1]:.1f}s, p=2 {compile_s[2]:.1f}s | layer total {t_qaoa:.1f}s")
 P_BEST = 2
 r_ideal = {p: qaoa[("full", p)][0] / C_max for p in (1, 2)}
 FIG[3] = f"ratio {r_ideal[P_BEST]:.3f} (p={P_BEST})"
@@ -432,6 +482,7 @@ md(r"""
 
 ### 3.2 Ratio, triangle removal and sampling
 
+<!--key-->
 Going from $p=1$ to $p=2$ raises the ratio from 0.852 to 0.887. Triangle removal deletes 4 of the 14
 edges and costs a little quality, 0.845 at $p=1$ and 0.859 at $p=2$, because the circuit no longer
 sees those four correlations. Chapter 4 shows what it buys in gates.
@@ -441,6 +492,7 @@ The ratio is an **average** over measured splits. What a user receives is a samp
 least once (114 at $p=1$). Even in a perfect simulator, QAOA at this depth stays well below the
 classical baseline of Chapter 2. The Catalyst compile plus training takes seconds per $p$; that is
 CPU time a real CPU+QPU loop would also pay.
+<!--/key-->
 """)
 md(r"""
 <div class="alert alert-block alert-info">
@@ -473,7 +525,7 @@ md(r"""
 
 <div class="alert alert-block alert-success">
 <b>In plain words.</b> Real chips only run a few gate types, and each qubit only talks to its
-neighbours. The compiler rewrites the circuit in those gates and inserts SWAPs to move qubits next to
+neighbors. The compiler rewrites the circuit in those gates and inserts SWAPs to move qubits next to
 each other. Result: on a line of 8 qubits the two-qubit gate count almost triples, from 56 to 161.
 </div>
 
@@ -481,13 +533,15 @@ each other. Result: on a line of 8 qubits the two-qubit gate count almost triple
 
 ### 4.1 Native gates, coupling maps and the tools
 
+*This is the most technical part of the chapter. If you only want the result, jump to [4.2](#sec-4-2).*
+
 **Runs on (hybrid deployment):** CPU (GPU optional)
 
 * **Step:** map the logical circuit to what a device can run: a native gate set and limited
   connectivity.
 * **Tool:** **pytket** (Quantinuum, free). The QAOA circuit is built directly in pytket
   (`ZZPhase`, `Rx`), then `FullPeepholeOptimise` → `DefaultMappingPass` (placement + SWAP routing
-  on the coupling map) → `AutoRebase` to the superconducting-style native set {CZ, SX, RZ, X} →
+  on the coupling map) → `AutoRebase` to the superconducting-style native set {CZ, SX, RZ, X} (CZ: controlled-Z, the two-qubit gate; SX: square root of X; RZ: rotation about Z) →
   `RemoveRedundancies`. Routing can permute the qubits; pytket's `final_map` tells us where each
   asset ends, and the cost observable is placed there.
 * **Cross-check (kept):** the PennyLane path, `qml.transforms.decompose` + `qml.transforms.transpile`
@@ -495,7 +549,7 @@ each other. Result: on a line of 8 qubits the two-qubit gate count almost triple
 * **Coupling maps:** all-to-all (no routing), an 8-qubit line, and a sparse degree-3
   fragment (a 7-qubit chain with one degree-3 branch, as in sparse superconducting lattices).
 * **Measures:** 2-qubit gate count and depth before and after routing (SWAP overhead). TR is
-  included here as a compilation-level optimisation of the phase separator. Every compiled circuit
+  included here as a compilation-level optimization of the phase separator. Every compiled circuit
   is simulated exactly and must reproduce the ideal $\langle C\rangle$.
 * **Next layer needs:** the routed native circuit, because that is what noise acts on.
 
@@ -543,6 +597,7 @@ md(r"""
 
 ### 4.2 What routing costs
 
+<!--key-->
 Every one of the 12 compiled circuits passes the exact check: the line-routed $p=2$ circuit gives
 $\langle C\rangle = 2.826588$, identical to the ideal value. So the numbers below describe the same
 computation, only in different gates.
@@ -554,6 +609,7 @@ computation, only in different gates.
   $p=2$ (36% at $p=1$).
 * **Triangle removal survives routing.** It saves 29% of the CZ gates all-to-all and 30% after line
   routing at $p=2$ (17% at $p=1$), for a ratio loss of 0.887 → 0.859 in Chapter 3.
+<!--/key-->
 """)
 md(r"""
 <div class="alert alert-block alert-info">
@@ -586,7 +642,7 @@ md(r"""
 
 <div class="alert alert-block alert-success">
 <b>In plain words.</b> Every gate on a real chip is slightly wrong, and the errors pull the answer
-toward a random split. Zero-noise extrapolation runs the circuit at amplified noise levels and draws
+toward a random split. Zero-noise extrapolation (ZNE) runs the circuit at amplified noise levels and draws
 a line back to zero noise. Result: noise drops the ratio from 0.887 to 0.769; mitigation brings it
 back to 0.829, at about 16 times the shots.
 </div>
@@ -594,6 +650,8 @@ back to 0.829, at about 16 times the shots.
 <a id="sec-5-1"></a>
 
 ### 5.1 The noise model and zero-noise extrapolation
+
+*The details below matter if you want to reproduce or change the noise study. If you only want the result, jump to [5.2](#sec-5-2).*
 
 **Runs on (hybrid deployment):** QPU shots + CPU extrapolation
 
@@ -606,9 +664,9 @@ back to 0.829, at about 16 times the shots.
 * **Cross-check (kept):** `qml.mitigate_with_zne` (global folding + `qml.richardson_extrapolate`)
   on the same circuit.
 * **Folding detail.** Folding inserts inverse gates. The noisy device decomposes `Adjoint(SX)`
-  into RZ/RY before the noise model sees it, so an unrewritten $SX^\dagger$ would be noiseless and
+  into RZ/RY before the noise model sees it, so an unrewritten $\mathrm{SX}^\dagger$ would be noiseless and
   folding would under-scale single-qubit noise. Both ZNE paths therefore write
-  $SX^\dagger = RZ(\pi)\,SX\,RZ(\pi)$ (global phase aside), as hardware does.
+  $\mathrm{SX}^\dagger = \mathrm{RZ}(\pi)\,\mathrm{SX}\,\mathrm{RZ}(\pi)$ (global phase aside), as hardware does.
 * **Noise model (stated, not fetched):** depolarizing $p_1=3\times10^{-4}$ after every SX/X;
   depolarizing $p_2=8\times10^{-3}$ on **each** qubit after every CZ; symmetric readout bit flip
   $q=1.5\times10^{-2}$; RZ noiseless (virtual). These are order-of-magnitude values typical of current
@@ -671,17 +729,22 @@ md(r"""
 
 ### 5.2 What ZNE recovers and what it costs
 
+<!--key-->
 * **Noise.** The 161-CZ circuit drops from 0.887 (ideal) to 0.769. A random split scores 0.683, so
   noise has already erased more than half of the distance between QAOA and random guessing. The
-  calibration line puts it at a signal fidelity of 0.448, about 0.5% effective error per CZ
-  including its single-qubit gates.
+  calibration line puts it at a signal fidelity of 0.448, that is, roughly 45% of QAOA's advantage
+  over a random split survives the gate noise. Spread over 161 CZ gates, that is about 0.5% effective
+  error per CZ including its single-qubit gates.
 * **Mitigation.** ZNE lifts the ratio to 0.820, and inverting the readout flip adds the rest,
   to 0.829. That recovers about half of the noise loss; the extrapolation is not exact because the
   signal at scales 1, 3, 5 (0.769, 0.704, 0.689) is not a polynomial in the scale factor.
 * **Tools agree.** Mitiq and `qml.mitigate_with_zne` give the same mitigated value to about
   $10^{-14}$, so the tool is not the source of the residual gap.
 * **Cost.** Three circuits per estimate, 9× the gate executions, and about 16× the shots for the
-  same statistical error. Section 8.3 shows how fast this grows with the circuit.
+  same statistical error. Keep in mind that this 16× counts only the extrapolation itself. Because
+  noise also shrinks the signal you are trying to measure, the full shot bill is much larger: about
+  $2\times10^3\times$ at 8 assets, and it grows exponentially with the circuit (Section 8.3).
+<!--/key-->
 """)
 md(r"""
 <div class="alert alert-block alert-info">
@@ -714,11 +777,11 @@ md(r"""
 # Chapter 6 — Quantum error correction: the logical layer
 
 <div class="alert alert-block alert-success">
-<b>In plain words.</b> Instead of extrapolating noise away, error correction spreads each qubit over
+<b>In plain words.</b> Instead of extrapolating noise away, quantum error correction (QEC) spreads each qubit over
 several physical qubits and repairs errors as they happen. A simple repetition code fixes bit flips
 on our circuit exactly, but it is blind to phase flips. A surface code sees both, and Stim tells us
-how well it suppresses errors. Result: at the 0.8% error assumed for today's devices it barely helps (Λ = 1.3); at 0.1% each
-step up in code size cuts errors about 11 times.
+how well it suppresses errors. Result: at the 0.8% error assumed for today's devices it barely helps ($\Lambda \approx 1.3$); at 0.1% each
+step up in code size cuts errors about 10 times.
 </div>
 
 <a id="sec-6-1"></a>
@@ -729,8 +792,8 @@ step up in code size cuts errors about 11 times.
 
 * **Step:** protect the logical qubits instead of extrapolating the noise away.
 * **Tool:** **Stim + PyMatching** (free) for the code itself: memory experiments for the
-  repetition code and the rotated surface code at $d=3,5,7$ ($d$ rounds each), decoded by minimum-
-  weight perfect matching (Section 6.3). Output: logical error per round vs $d$, and the suppression
+  repetition code and the rotated surface code at $d=3,5,7$ ($d$ rounds each), decoded by
+  minimum-weight perfect matching (Section 6.3). Output: logical error per round vs $d$, and the suppression
   factor $\Lambda$ from a fit $p_L(d)=A\,\Lambda^{-(d+1)/2}$. Chapter 7 uses this fit instead of the
   textbook formula.
 * **Kept from the PennyLane path:** the 3-qubit bit-flip repetition code on the QAOA circuit itself
@@ -787,13 +850,15 @@ md(r"""
 
 ### 6.2 Reading the repetition-code run
 
+<!--key-->
 * **Cost.** For the 8-asset $p=2$ circuit the code takes 8 → 40 qubits and 56 → 200 CNOTs (3.6×),
   plus 32 mid-circuit measurements.
 * **Bit flips are fixed.** On the 4-asset sub-universe the encoded run reproduces the unencoded
   $\langle C\rangle = 1.045619$ exactly, with and without an injected X error. Switch the
   correction off and the same X error drops it to 0.680.
 * **Phase flips are not.** A Z error gives 0.937, exactly what the unencoded circuit gives with a
-  logical Z. The code did not even notice.
+  logical Z. The code simply cannot see this kind of error.
+<!--/key-->
 """)
 md(r"""
 <a id="sec-6-3"></a>
@@ -810,7 +875,8 @@ Two noise levels:
 * $p = 10^{-3}$, the physical error rate that Chapter 7 assumes.
 
 Shots are chosen so most points see at least about 10 logical failures. Points with zero failures
-are not used in the fit.
+are not used in the fit. The samplers are seeded, but Stim may give slightly different counts on
+another version or CPU, so read $\Lambda$ to about two significant digits.
 """)
 code(r"""
 t0 = time.perf_counter()
@@ -855,15 +921,17 @@ md(r"""
 
 ### 6.4 What Λ tells us
 
+<!--key-->
 $\Lambda$ is the factor by which the logical error per round drops each time the distance grows by 2.
 
-* **At 0.8% error the surface code is barely below threshold:** $\Lambda = 1.32$. Going from $d=3$ to
+* **At 0.8% error the surface code is barely below threshold:** $\Lambda \approx 1.3$. Going from $d=3$ to
   $d=7$ more than quadruples the qubits and buys almost nothing.
-* **At 0.1% it works:** $\Lambda = 11.0$, close to the textbook value of 10 and to the Resource
-  Estimator default ($A = 0.03$, $\Lambda = 10$; our fit gives $A = 0.033$). At $d=7$ the logical
+* **At 0.1% it works:** $\Lambda \approx 10\text{–}11$, close to the textbook value of 10 and to the
+  Resource Estimator default ($A = 0.03$, $\Lambda = 10$; our fit gives $A \approx 0.03$). At $d=7$ the logical
   error is about $2\times10^{-6}$ per round.
-* **The repetition code looks much better** ($\Lambda \approx 9.7$ at 0.8%, about 112 at 0.1%), but
-  only because it corrects one error type. Section 6.2 showed what that costs.
+* **The repetition code looks much better** ($\Lambda \approx 10$ at 0.8%, and far higher at 0.1%,
+  where $d=7$ may see no failures at all), but only because it corrects one error type. Section 6.2 showed what that costs.
+<!--/key-->
 """)
 md(r"""
 <div class="alert alert-block alert-info">
@@ -874,7 +942,7 @@ error. Why is that not a fault-tolerant QAOA?
 Three reasons from this chapter: (1) a single Z error changes the answer (0.937 instead of 1.046),
 because a bit-flip code cannot see phase errors; (2) it costs 3.6× the CNOTs, which adds more
 chances for error; (3) a code that sees both error types, the surface code, only helps when the
-physical error is well below threshold: at 0.8% its $\Lambda$ is 1.32. Fault tolerance needs a full
+physical error is well below threshold: at 0.8% its $\Lambda$ is about 1.3. Fault tolerance needs a full
 code, lower physical error, and the resource estimate of Chapter 7.
 
 </details>
@@ -884,7 +952,7 @@ md(r"""
 ### Chapter 6 summary
 
 - **Repetition code on QAOA:** 8 → 40 qubits, 3.6× CNOTs; corrects X exactly, blind to Z.
-- **Surface code (Stim + PyMatching):** $\Lambda = 1.32$ at $p = 8\times10^{-3}$, $\Lambda = 11.0$ at $p = 10^{-3}$.
+- **Surface code (Stim + PyMatching):** $\Lambda \approx 1.3$ at $p = 8\times10^{-3}$, $\Lambda \approx 10\text{–}11$ at $p = 10^{-3}$.
 - **Hand-off:** the fitted $p_L(d)$ at $p = 10^{-3}$, used by the surface-code model in Chapter 7.
 """)
 
@@ -898,12 +966,14 @@ md(r"""
 <b>In plain words.</b> On a fault-tolerant machine, most gates are cheap but every small rotation
 must be built from many "T" gates, and T gates need dedicated factories. We count them for our
 circuit and ask two estimators how big the machine must be. Result: about 27,000 physical qubits,
-95% of them in T factories, for a problem the laptop solves in under 0.1 ms.
+95% of them in T factories, for a problem the laptop solves in a fraction of a millisecond.
 </div>
 
 <a id="sec-7-1"></a>
 
 ### 7.1 Clifford+T and a documented surface-code model
+
+*A dense section: it documents every assumption behind the estimate. If you only want the result, jump to [7.2](#sec-7-2).*
 
 **Runs on (hybrid deployment):** CPU
 
@@ -915,24 +985,16 @@ circuit and ask two estimators how big the machine must be. Result: about 27,000
   each rotation gets a share of it.
 * **A simple surface-code model, documented here,** evaluated twice: with the textbook $p_L(d)$ and
   with the Stim + PyMatching fit from Section 6.3:
-  * logical error per logical qubit per code cycle: $p_L(d)\approx 0.1\,(p/p_{th})^{(d+1)/2}$ with
-    $p_{th}=10^{-2}$. This scaling form comes from Fowler, Mariantoni, Martinis, Cleland, PRA 86,
-    032324 (2012); the constants 0.1 and 1% are the rule of thumb used by Litinski, Quantum 3, 128 (2019).
-  * layout: Litinski's "fast block", $2n+\sqrt{8n}+1$ tiles for $n$ logical qubits
-    (Quantum 3, 128). Each tile is a rotated surface-code patch with $d^2$ data and $d^2-1$
-    measurement qubits, so $2d^2-1$ physical qubits per tile. We report data-only ($n$ patches) and
-    with routing tiles.
-  * time: one T gate consumed per logical tick of $d$ code cycles (Litinski 2019), 1 µs per code
-    cycle. Runtime $\approx N_T\, d \cdot 1\,\mu s$ per shot.
-  * $d$ is the smallest odd distance with $\text{tiles}\times N_T d \times p_L(d)\le$ target failure.
-  * **Not included:** magic-state factories. A single 15-to-1 factory adds on the order of
-    $10^3$-$10^4$ physical qubits (Litinski, "Magic state distillation: not as costly as you think",
-    Quantum 3, 205 (2019)). Classical decoding is not included either.
+  * logical error per logical qubit per code cycle: $p_L(d)\approx 0.1\,(p/p_\text{th})^{(d+1)/2}$ with $p_\text{th}=10^{-2}$. This scaling form comes from Fowler, Mariantoni, Martinis, Cleland, PRA 86, 032324 (2012); the constants 0.1 and 1% are the rule of thumb used by Litinski, Quantum 3, 128 (2019).
+  * layout: Litinski's "fast block", $2n+\sqrt{8n}+1$ tiles for $n$ logical qubits (Quantum 3, 128). Each tile is a rotated surface-code patch with $d^2$ data and $d^2-1$ measurement qubits, so $2d^2-1$ physical qubits per tile. We report data-only ($n$ patches) and with routing tiles.
+  * time: one T gate consumed per logical tick of $d$ code cycles (Litinski 2019), 1 µs per code cycle. Runtime $\approx N_T \cdot d \cdot 1\ \mu\text{s}$ per shot.
+  * $d$ is the smallest odd distance with $\text{tiles}\times N_T\, d \times p_L(d)\le \text{target failure}$.
+  * **Not included:** magic-state factories. A single 15-to-1 factory adds on the order of $10^3$–$10^4$ physical qubits (Litinski, "Magic state distillation: not as costly as you think", Quantum 3, 205 (2019)). Classical decoding is not included either.
 * **Regimes:** *EFTQC* (Katabarwa, Gratsea, Caesura, Johnson, PRX Quantum 5, 020101 (2024)): few
   logical qubits and modest distance, and the algorithm tolerates some logical failure (here 10%
   per shot). *FTQC*: target 0.1% per shot. Both use $p=10^{-3}$ physical error. We add one
-  **extrapolated** FTQC row for 100 assets at the same edge density and $p=10$. It uses the
-  Ross-Selinger scaling $\approx 3\log_2(1/\epsilon_{rot})$ T per rotation, which we check against
+  **extrapolated** FTQC row for 100 assets at the same edge density and QAOA depth $p=10$. It uses the
+  Ross-Selinger scaling $\approx 3\log_2(1/\epsilon_\text{rot})$ T per rotation, which we check against
   the measured count first.
 * **Measures:** logical qubits, T count, T depth, $d$, physical qubits, runtime.
 * **Next layer needs:** a cost per shot to compare with the classical baseline.
@@ -968,7 +1030,7 @@ print(f"\n{'regime':52s} {'logical':>7} {'T count':>10} {'d':>3} {'phys (data)':
 for label, n_log, n_T, r in regimes:
     print(f"{label:52s} {n_log:>7} {n_T:>10,} {r['d']:>3} {r['phys_data_only']:>12,} {r['phys_with_routing']:>15,} {r['runtime_s']:>12.3g}s")
 r_fit = surface_code_estimate_fit(n, ft["full"]["t_count"], 1e-3, A_fit, L_fit)
-print(f"{'FTQC, same model, p_L from Stim fit (layer 6b)':52s} {n:>7} {ft['full']['t_count']:>10,} {r_fit['d']:>3} "
+print(f"{'FTQC, same model, p_L from Stim fit (Sec. 6.3)':52s} {n:>7} {ft['full']['t_count']:>10,} {r_fit['d']:>3} "
       f"{r_fit['phys_data_only']:>12,} {r_fit['phys_with_routing']:>15,} {r_fit['runtime_s']:>12.3g}s")
 shots99 = int(np.ceil(np.log(0.01) / np.log(1 - P_opt[P_BEST])))
 print(f"TR at p={P_BEST} cuts the T count by {100*(1-ft['TR']['t_count']/ft['full']['t_count']):.0f}%")
@@ -978,15 +1040,17 @@ md(r"""
 
 ### 7.2 Reading the model
 
+<!--key-->
 * **Rotations dominate.** The $p=2$ circuit has 44 non-Clifford rotations, which become 2,510 T
   gates: 57 per rotation, against 56.2 predicted by the Ross–Selinger scaling. Triangle removal cuts
   the T count by 20%.
 * **Qubits and time.** With $p = 10^{-3}$, the EFTQC target (10% failure) needs $d=11$ and about 6,000
   physical qubits including routing tiles; the FTQC target (0.1%) needs $d=15$, about 11,200, and
   about 38 ms per shot. Using the Stim fit instead of the textbook $p_L(d)$ gives the same $d=15$,
-  because $\Lambda = 11.0$ is close to 10.
-* **Scale.** The extrapolated 100-asset, $p=10$ instance needs about 2.2 million T gates, $d=25$,
+  because the fitted $\Lambda$ is close to 10.
+* **Scale.** The extrapolated 100-asset, depth-$p=10$ instance needs about 2.2 million T gates, $d=25$,
   about 287,000 physical qubits, and nearly a minute per shot, still without factories.
+<!--/key-->
 """)
 md(r"""
 <a id="sec-7-3"></a>
@@ -1025,7 +1089,7 @@ ms_big = ms_estimate(n_big, rot_big, p_big * (col_big + 1), n_big, qubit="qubit_
 print(f"{'FTQC extrapolated (' + str(n_big) + ' assets, p=' + str(p_big) + '), e4':47s} {ms_big['d']:>3} {ms_big['t_states']:>9,} "
       f"{ms_big['t_per_rot']:>6} {ms_big['factories']:>9} {ms_big['algo_qubits']:>10,} {ms_big['factory_qubits']:>10,} "
       f"{ms_big['phys']:>11,} {ms_big['runtime_s']:>12.3g}s")
-print(f"(extrapolated rotation depth assumes {col_big} edge colours per phase separator; {time.perf_counter()-t0:.1f} s total)")
+print(f"(extrapolated rotation depth assumes {col_big} edge colors per phase separator; {time.perf_counter()-t0:.1f} s total)")
 
 ms_e3 = ms["FTQC at p=1e-3: qubit_gate_ns_e3, 0.1% budget"]
 print(f"\ncross-check at p=1e-3, 0.1% budget:")
@@ -1048,21 +1112,24 @@ md(r"""
 
 ### 7.4 Two estimators, one story
 
+<!--key-->
 * **Factories dominate.** For the FTQC set (`qubit_gate_ns_e4`, 0.1% budget) the estimator picks
   $d=5$ and 27,250 physical qubits, of which 26,000 sit in 26 T factories: 95% of the machine. The
   algorithm itself needs 1,250.
 * **The cross-check agrees where it should.** At the same physical error ($10^{-3}$) and budget, the
   estimator's algorithm part is 6,050 qubits at $d=11$, the same order as our factory-free formula.
   Adding its 251,680 factory qubits is what moves the total to about 258,000.
-* **T per rotation differs** (14 vs 57) mainly because of the synthesis cost model, not the
-  accuracy. Per rotation, the accuracies are similar: the estimator gives rotations a third of the
+* **T per rotation differs** (14 vs 57). In short: both tools build each rotation to a similar
+  precision, but the estimator assumes a cheaper recipe for it. The difference comes from the
+  synthesis cost model, not the accuracy. Per rotation, the accuracies are similar: the estimator gives rotations a third of the
   0.1% budget, $3.3\times10^{-4}/44 \approx 7.6\times10^{-6}$ each, and PennyLane's
   $\epsilon=10^{-4}$ for the whole circuit works out to about $2.3\times10^{-6}$ each. Gridsynth
   (Ross–Selinger) costs about $3\log_2(1/\epsilon)$ T per rotation, about 51 even at the estimator's
   accuracy. The estimator uses a cheaper built-in model, about $0.53\log_2(1/\epsilon)+5.3$ T per
   rotation (14 here). Its T counts are therefore optimistic next to plain gridsynth.
 * **Time to an answer.** About 65 shots for a 99% chance of seeing the optimum means about 41 ms of
-  fault-tolerant runtime on 27,250 physical qubits, against under 0.1 ms for brute force on a laptop.
+  fault-tolerant runtime on 27,250 physical qubits, against a fraction of a millisecond for brute force on a laptop.
+<!--/key-->
 
 <a id="sec-7-5"></a>
 
@@ -1117,7 +1184,7 @@ md(r"""
 - **Our model (no factories):** $d=15$, about 11,200 physical qubits, about 38 ms per shot (FTQC, $p=10^{-3}$).
 - **Resource Estimator (FTQC, e4):** $d=5$, 27,250 physical qubits, 95% in 26 T factories, 0.64 ms per shot.
 - **Published estimates** (arXiv:2511.20947, arXiv:2609.39922) agree on the code distance ($d=11$ at $10^{-3}$) but use different problems, error rates, magic-state methods and budgets: not directly comparable, and their totals are far smaller than our factory-based one.
-- **Hand-off:** a fault-tolerant time to an answer, about 41 ms for 65 shots, to compare with under 0.1 ms classical.
+- **Hand-off:** a fault-tolerant time to an answer, about 41 ms for 65 shots, to compare with under a millisecond classical.
 """)
 
 # ---------------------------------------------------------------- chapter 8
@@ -1176,6 +1243,7 @@ md(r"""
 
 ### 8.2 Verdict for this instance
 
+<!--key-->
 **Not yet a speedup. This is how to know when.** At 8 assets, Chapter 2 finds the exact
 optimum in well under a millisecond. QAOA at $p\le2$ does not reach it even in ideal simulation.
 After routing and superconducting-like noise, ZNE recovers part of the loss but not all of it. The
@@ -1193,9 +1261,9 @@ must move before a claim makes sense:
 4. **Layer 7 must close the loop.** Logical runtime × shots must beat the classical time, with
    factories and decoding added to the estimate.
 
-Each tool does one job. Skip the baseline and the ratio means nothing. Skip compilation and the
-noise study runs the wrong circuit. Skip the resource estimate and nobody knows what the hardware
-roadmap must deliver.
+Each tool does one job: the baseline gives the ratio a meaning, compilation makes the noise study
+run the right circuit, and the resource estimate tells us what the hardware roadmap must deliver.
+<!--/key-->
 """)
 md(r"""
 <a id="sec-8-3"></a>
@@ -1203,7 +1271,7 @@ md(r"""
 ### 8.3 Does size change the verdict? The scale curve
 
 Same generator as Chapter 1 (3 sectors in proportion 3:3:2, seed 7, threshold 0.15), so $N=8$ is the
-instance above. QAOA $p=2$, $N = 8 \dots 100$. One dominant cost per layer:
+instance above. QAOA $p=2$, $N = 8,\dots,100$. One dominant cost per layer:
 
 * **Classical (layer 2):** brute force, measured up to $N=20$ and extrapolated as
   $t \propto 2^N |E|$ beyond (hollow markers); 20-start local search, measured at every $N$.
@@ -1211,7 +1279,7 @@ instance above. QAOA $p=2$, $N = 8 \dots 100$. One dominant cost per layer:
 * **Compilation (layer 4):** CZ count after pytket routing on a line (no peephole pass, for speed),
   measured up to $N=48$, power-law extrapolated beyond (hollow).
 * **Mitigation (layer 5), a model:** the gate noise damps the signal at scale $\lambda$ by
-  $F_\lambda = f^{\lambda N_{CZ}}$, with $f$ per CZ calibrated on the exact 8-qubit density-matrix run
+  $F_\lambda = f^{\lambda N_\text{CZ}}$, with $f$ per CZ calibrated on the exact 8-qubit density-matrix run
   of Chapter 5. Shots needed relative to a noiseless device, for the same error on the extrapolated
   value: $\approx 3\sum_i g_i^2 / F_{\lambda_i}^2$ (Richardson weights $g_i$, equal shots per
   circuit). This is the usual exponential sampling cost of mitigation. It is an estimate, not a
@@ -1220,14 +1288,14 @@ instance above. QAOA $p=2$, $N = 8 \dots 100$. One dominant cost per layer:
   damped signal; at $N=8$ this model gives about $2\times10^3$.
 * **Fault tolerance (layer 7):** the Microsoft Resource Estimator, FTQC set (`qubit_gate_ns_e4`,
   0.1% budget), from logical counts: $N$ qubits, $p(|E|+N)$ rotations, rotation depth
-  $p\,(\chi'+1)$ with $\chi'$ the colours of a greedy edge colouring, $N$ measurements. This depth
+  $p\,(\chi'+1)$ with $\chi'$ the colors of a greedy edge coloring, $N$ measurements. This depth
   model gives 16 at $N=8$, against 19 measured on the actual circuit in Chapter 7, so the $N=8$ row
   shows 31,250 physical qubits instead of Chapter 7's 27,250 (fewer, longer layers change the
   factory count). Same instance, two depth models; the curve uses the model at every $N$.
 
 Comparisons are only between times. Brute-force or heuristic time (CPU) versus one fault-tolerant
 **shot** (a lower bound on quantum time: a real run needs many shots, plus training). No solution
-quality is modelled for $N>8$.
+quality is modeled for $N>8$.
 """)
 code(r"""
 T0 = time.perf_counter()
@@ -1288,19 +1356,19 @@ scaling_figure(sc, NS, dict(cross_bf=cross_bf, shots=SHOTS8, one_err=one_err, zn
 display(Image("figures/scaling.png", width=720))
 """)
 md(r"""
-Reading the curve:
-
+<!--key: Reading the curve-->
 * **NISQ breaks first.** The routed CZ count grows roughly as $N^3$ on a line. Already at $N=12$
   (356 CZ) the circuit carries more than one expected gate error (about 201 CZ at 0.5% each), and the
   ZNE shot overhead passes $10^6\times$. Mitigation does not scale to the sizes where classical
   methods would struggle.
-* **Brute force does lose, but nobody uses it.** It becomes slower than one fault-tolerant shot from
+* **Brute force does lose eventually, but nobody would use it at that size.** It becomes slower than one fault-tolerant shot from
   about $N=12$ to $16$ (the exact $N$ depends on the laptop's speed; the printout above gives this
-  run's value). The realistic competitor, 20-start local search, stays in the
-  millisecond range up to $N=100$.
+  run's value). The realistic competitor, 20-start local search, stays under a quarter of a second
+  up to $N=100$.
 * **No crossover.** Even with the optimistic, fixed count of 65 shots, fault-tolerant time exceeds
   local search at every $N$ here, on a machine of 30,000 to 260,000 physical qubits that does not
   exist yet. We claim no crossover, because the numbers do not show one.
+<!--/key-->
 """)
 md(r"""
 <a id="sec-8-4"></a>
@@ -1340,16 +1408,18 @@ print("VERDICT for this instance (8 assets):", "GO" if go else "NO-GO: keep it o
 print("The QPU becomes worth booking only when all three checks pass at the instance size the hardware can run.")
 """)
 md(r"""
-All three checks fail, and none of them narrowly:
+<!--key: The three checks-->
+All three checks fail, and by a wide margin, which is exactly what you want to know before spending QPU time:
 
 * **Quality:** mitigated 0.829 (ideal 0.887) against 1.000 for the classical heuristic.
 * **Cost:** training $p=2$ on hardware with ZNE would take about 63 million shots, to explore a space
   of 256 splits that brute force simply enumerates.
-* **Fault-tolerant time:** about 41 ms on 27,250 physical qubits against under 0.1 ms on a laptop.
+* **Fault-tolerant time:** about 41 ms on 27,250 physical qubits against under a millisecond on a laptop.
 
 **Verdict for this instance: NO-GO, keep it on the CPU.** That is a useful answer, not a failure:
 it tells you which numbers to watch (Section 8.2), and the same three checks apply unchanged to any
 instance you can actually run.
+<!--/key-->
 """)
 md(r"""
 <a id="sec-8-5"></a>
@@ -1396,7 +1466,7 @@ horizons = [
      f"FT time > local search at {'every N' if ft_lose_ls == NS else str(len(ft_lose_ls)) + ' of ' + str(len(NS)) + ' sizes'} up to N={NS[-1]}",
      ft_go,
      "a crossover with local search in the scale curve, with solution quality shown at that N "
-     "(not modelled here for N > 8)"),
+     "(not modeled here for N > 8)"),
 ]
 for h, decides, tools, nums, ok, flip in horizons:
     print(f"{h}  ->  {'GO' if ok else 'NO-GO'}")
@@ -1409,13 +1479,23 @@ md(r"""
 | Horizon | What decides it | Tool(s) | Verdict for this instance (8 assets) | What would have to change for GO |
 |---|---|---|---|---|
 | **Today (NISQ)** | Noisy, routed, mitigated QAOA ratio vs the classical heuristic, and the QPU shot bill | PennyLane + Catalyst, pytket, Mitiq | **NO-GO.** Mitigated 0.829 vs 1.000; about 63 million QPU shots for a 256-split space | The mitigated ratio must beat the heuristic at a size the heuristic gets wrong. The routed circuit must stay under about 200 CZ (one expected error) and ZNE under $10^6\times$ shots; both limits are crossed from $N=12$ |
-| **Near future (early FT)** | Does the code suppress errors at the device's error rate, and what does an EFTQC machine cost? | Stim + PyMatching, Resource Estimator (e3, 10%) | **NO-GO.** $\Lambda\approx1.3$ at the assumed $8\times10^{-3}$; at $10^{-3}$, $\Lambda\approx11$ and $d=7$, about 100,000 physical qubits, still slower than a laptop | Two-qubit error near $10^{-3}$ so that $\Lambda\gg1$, **and** an instance where the classical time exceeds shots × runtime |
-| **Later (full FT)** | FTQC cost, and the scale curve against local search | Resource Estimator (e4, 0.1%), scale curve | **NO-GO.** 27,250 physical qubits and about 41 ms vs under 0.1 ms; fault-tolerant time exceeds local search at every $N$ up to 100 | A crossover with local search in the scale curve, with solution quality shown at that size (not modelled here for $N>8$) |
+| **Near future (early FT)** | Does the code suppress errors at the device's error rate, and what does an EFTQC machine cost? | Stim + PyMatching, Resource Estimator (e3, 10%) | **NO-GO.** $\Lambda\approx1.3$ at the assumed $8\times10^{-3}$; at $10^{-3}$, $\Lambda\approx 10$ and $d=7$, about 100,000 physical qubits, still slower than a laptop | Two-qubit error near $10^{-3}$ so that $\Lambda\gg1$, **and** an instance where the classical time exceeds shots × runtime |
+| **Later (full FT)** | FTQC cost, and the scale curve against local search | Resource Estimator (e4, 0.1%), scale curve | **NO-GO.** 27,250 physical qubits and about 41 ms vs under 1 ms; fault-tolerant time exceeds local search at every $N$ up to 100 | A crossover with local search in the scale curve, with solution quality shown at that size (not modeled here for $N>8$) |
 
-**Which application is worth it?** Not this one at 8 assets, on any horizon. The value of the
+<!--key: Why the near future needs more qubits-->
+The near-future machine is assumed to
+have ten times more physical error ($10^{-3}$ instead of $10^{-4}$). Each T state then needs more
+rounds of distillation, so the T factories grow much larger (about 98,000 qubits against 26,000),
+even with the looser 10% error budget. Better physical qubits make the machine smaller, not just
+more reliable.
+<!--/key-->
+
+<!--key: Which application is worth it?-->
+Not this one at 8 assets, on any horizon. The value of the
 exercise is that the same open-source chain tells you, for your own problem, *which* horizon you
 are waiting for and *which number* has to move. For this problem, the first number to watch is the
 classical one: until local search stops finding the optimum quickly, no quantum horizon can win.
+<!--/key-->
 """)
 md(r"""
 <a id="sec-8-6"></a>
@@ -1518,7 +1598,7 @@ verdict = {
         "Scale curve: brute force measured up to N = 20, extrapolated beyond",
         "Scale curve: pytket routing measured up to N = 48, power-law fit for N = 64 and 100",
         "Scale curve: ZNE overhead is a model from one per-CZ fidelity fitted at N = 8",
-        "Scale curve: rotation depth modelled as p (edge colours + 1)",
+        "Scale curve: rotation depth modeled as p (edge colors + 1)",
     ],
     "references": ["arXiv:2402.18412", "arXiv:2511.20947", "arXiv:2609.39922", "arXiv:2103.02202"],
 }
@@ -1578,7 +1658,7 @@ In this tutorial you:
 
 - **Formulated** a two-basket asset split as weighted MaxCut and an Ising Hamiltonian, and checked it
   against brute force.
-- Set the **classical baseline first**: the exact optimum in well under 0.1 ms.
+- Set the **classical baseline first**: the exact optimum in a fraction of a millisecond.
 - Trained **QAOA** with Catalyst and optax (ratio 0.887 at $p=2$) and saw that a ratio is an average,
   not a sample.
 - **Compiled** it with pytket for a line of qubits: 2.9× more two-qubit gates, verified exact, and
@@ -1586,7 +1666,7 @@ In this tutorial you:
 - Added **noise** and **mitigated** it with Mitiq ZNE plus readout correction: 0.769 → 0.829, at
   about 16× the shots.
 - Ran **error correction** two ways: a repetition code on the circuit itself (fixes X, blind to Z)
-  and Stim + PyMatching memory experiments ($\Lambda = 1.32$ at 0.8%, 11.0 at 0.1%).
+  and Stim + PyMatching memory experiments ($\Lambda \approx 1.3$ at 0.8%, about 10 at 0.1%).
 - **Estimated** a fault-tolerant run with a documented formula and the Microsoft Resource Estimator:
   27,250 physical qubits, 95% in T factories.
 - **Decided**: three checks, all failed, NO-GO for this instance, and a scale curve that shows why.

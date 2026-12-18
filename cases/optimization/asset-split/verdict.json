@@ -2,10 +2,10 @@
   "case_id": "optimization/asset-split",
   "domain": "optimization",
   "title": "Asset split (weighted MaxCut on a correlation graph) with QAOA",
-  "last_tested": "2026-12-17",
+  "last_tested": "2026-12-18",
   "versions": {
-    "numpy": "2.4.6",
-    "networkx": "3.6.1",
+    "numpy": "2.5.3",
+    "networkx": "3.7",
     "pennylane": "0.45.1",
     "pennylane-catalyst": "0.15.0",
     "jax": "0.7.1",
@@ -82,7 +82,7 @@
       "tool": "Stim + PyMatching",
       "runs_on": "QPU + decoder",
       "metric": "surface-code Lambda at p = 1e-3",
-      "value": 11.0,
+      "value": 10.2,
       "unit": "Lambda"
     },
     {
@@ -126,7 +126,7 @@
       "decides_it": "FTQC cost + scale curve vs local search",
       "tools": "Resource Estimator (e4, 0.1%), scale curve",
       "verdict": "NO-GO",
-      "would_flip_if": "a crossover with local search in the scale curve, with solution quality shown at that N (not modelled here for N > 8)"
+      "would_flip_if": "a crossover with local search in the scale curve, with solution quality shown at that N (not modeled here for N > 8)"
     }
   ],
   "assumptions": [
@@ -141,7 +141,7 @@
     "Scale curve: brute force measured up to N = 20, extrapolated beyond",
     "Scale curve: pytket routing measured up to N = 48, power-law fit for N = 64 and 100",
     "Scale curve: ZNE overhead is a model from one per-CZ fidelity fitted at N = 8",
-    "Scale curve: rotation depth modelled as p (edge colours + 1)"
+    "Scale curve: rotation depth modeled as p (edge colors + 1)"
   ],
   "references": [
     "arXiv:2402.18412",

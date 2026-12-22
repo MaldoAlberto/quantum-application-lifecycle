@@ -862,11 +862,14 @@ for n_, sh, t_ in USE:
 md(r"""
 **The verdict.** Four checks per horizon: **quality** (rule above; with device noise today, ideal later),
 **noise** (validation PR-AUC drops by at most 0.02 today; $\Lambda > 2$ at $10^{-3}$ later), **latency** (under the
-assumed 100 ms) and **needs a QPU** (a CPU cannot simulate the circuit). All four: GO. All but the last:
+assumed 100 ms) and **needs a QPU** (each circuit output depends
+on more than 30 qubits, so a CPU cannot compute it by brute force; necessary, not sufficient). All four: GO. All but the last:
 PARTIAL-GO, the method helps but runs on a CPU. Anything else: NO-GO.
 """)
 code(r"""
-NEEDS_QPU = k_c > 30        # a 30-qubit statevector still fits in tens of GB of memory
+CONE = VR.cone_size(CAND["kernel"], k_c, reps_c, CAND["pairs"])   # qubits each circuit output depends on
+NEEDS_QPU = CONE > 30       # 30 qubits still fit in tens of GB; passing is necessary, not proof of hardness
+print(f"each measured value depends on at most {CONE} of the {k_c} qubits")
 CHECKS = {}
 for h in ["today", "near-future", "later"]:
     CHECKS[h] = {"quality": CAND["device" if h == "today" else "ideal"]["quality"],
@@ -886,6 +889,24 @@ md(r"""
 had. What remains is quality: the quantum second stage improves XGBoost, but a logistic regression or an RBF-SVM
 in the same place does about as well. A hardware run of the candidate can test the noise, time and capacity
 estimates. It cannot show an advantage, because a laptop simulates the circuit.
+
+**Would more qubits help?** An exploratory follow-up repeats the same design with 8, 10 and 12 qubits
+(`more_qubits.json`; rule in the header of `variants.py`).
+""")
+code(r"""
+MORE = [SUM["proj-line-r2-k4"], SUM["proj-line-r2-k6"]] + json.load(open("more_qubits.json"))["summary"]
+for v in MORE:
+    print(f"k = {v['k']:2d}: {v['cz']:2d} CZ, {1e3 * v['t_tx']:.0f} ms, each output depends on "
+          f"{VR.cone_size(v['kernel'], v['k'], v['reps'], v['pairs'])} qubits")
+    for c in ("ideal", "device"):
+        g = v[c]["gain_wins"]
+        print(f"    {c:6s} PR-AUC {v[c]['pr_auc']:.3f}, vs +logreg {g['+logreg'][0]:+.4f} ({g['+logreg'][1]}/8), "
+              f"vs +RBF {g['+rbf-svm'][0]:+.4f} ({g['+rbf-svm'][1]}/8), quality check {'pass' if v[c]['quality'] else 'fail'}")
+""")
+md(r"""
+No size passes the quality check. More qubits do not make this circuit hard either: with two repeats on a line,
+each measured value depends on at most 5 qubits, so a CPU can compute it for any $k$. A harder circuit needs more
+depth or connections as well, which adds noise.
 
 <a id="sec-8-4"></a>
 
@@ -968,7 +989,7 @@ verdict = {
          "tools": tools, "verdict": H[h], "checks": CHECKS[h],
          "would_flip_if": (f"XGBoost + {CAND['name']} beats XGBoost + logistic regression and XGBoost + RBF-SVM in at least 7 of 8 "
                            f"subsamples (now {CAND[c]['gain_wins']['+logreg'][1]} and {CAND[c]['gain_wins']['+rbf-svm'][1]}); a full GO also "
-                           f"needs a circuit that a CPU cannot simulate (now {k_c} qubits); time per transaction {T_C[h]:.3g} s, budget 0.1 s")}
+                           f"needs a circuit that a CPU cannot simulate (now each output depends on {CONE} qubits); time per transaction {T_C[h]:.3g} s, budget 0.1 s")}
         for h, c, tools in [("today", "device", "PennyLane, pytket, variants.py"),
                             ("near-future", "ideal", "Stim + PyMatching, Resource Estimator (e3, 10%)"),
                             ("later", "ideal", "Resource Estimator (e4, 0.1%)")]

@@ -2,6 +2,7 @@
 
 python variants.py run <variant> <out.json>     one variant, 8 training subsamples
 python variants.py collect <out.json> ...       merge the runs into variants.json
+python variants.py more-qubits <out.json> ...   merge the MORE_QUBITS runs into more_qubits.json
 python variants.py pilot <directory>            OpenQASM circuits for a hardware pilot (nothing is submitted)
 
 Rule, fixed on 2026-12-21 before running the variants:
@@ -10,6 +11,11 @@ Rule, fixed on 2026-12-21 before running the variants:
 - Quality check, on test: XGBoost + variant beats XGBoost alone, XGBoost + logistic regression and
   XGBoost + RBF-SVM, each with positive mean gain and in at least 7 of 8 subsamples.
 - PARTIAL-GO: every check passes except "a CPU cannot simulate it". GO: every check passes.
+
+Follow-up, fixed on 2026-12-22 before running it: MORE_QUBITS repeats the selected design with 8, 10 and 12
+qubits, same subsamples and quality check. It is exploratory (the test set was already used), so it does not
+replace the candidate. "More qubits help" needs the quality check to pass, ideal or noisy, at one of these sizes.
+
 Noisy fidelity kernels use K(a, b) = Tr[rho_a rho_b]: local depolarizing noise is
 self-adjoint, and it is split evenly before and after each entangling layer, so the
 noisy inverse circuit is the adjoint of the noisy forward circuit. This lumps the
@@ -33,6 +39,16 @@ VARIANTS = {
     "proj-line-r2-k4": ("projected", 4, 2, "line"), "proj-line-r1-k4": ("projected", 4, 1, "line"),
     "fid-line-r2-k6": ("fidelity", 6, 2, "line"), "proj-line-r2-k6": ("projected", 6, 2, "line"),
 }
+
+
+MORE_QUBITS = {f"proj-line-r2-k{k}": ("projected", k, 2, "line") for k in (8, 10, 12)}
+
+
+def cone_size(kernel, k, reps, kind):
+    """Largest number of qubits one circuit output depends on. One-qubit observables on a line see only
+    `reps` neighbors on each side; a fidelity needs all k qubits. If this is small, a CPU can compute every
+    output exactly for any k. A large value is necessary, not sufficient, for a circuit to be hard."""
+    return min(k, 2 * reps + 1) if kernel == "projected" and kind == "line" else k
 
 
 def pairs_of(k, kind):
@@ -72,7 +88,7 @@ def depolarize(r, k, qs, lam):
     return ((1 - lam) * t + lam * for_mix).reshape(n, D, D)
 
 
-def density(X, k, reps, kind, p1=0.0, p2=0.0, cz_per_zz=2.0, sx_per_qubit=4.0, readout=0.0):
+def density(X, k, reps, kind, p1=0.0, p2=0.0, cz_per_zz=2.0, sx_per_qubit=4.0, readout=0.0, degree=None):
     n, D = len(X), 2 ** k
     bits = (np.arange(D)[:, None] >> np.arange(k - 1, -1, -1)) & 1
     z = 1 - 2 * bits
@@ -88,7 +104,7 @@ def density(X, k, reps, kind, p1=0.0, p2=0.0, cz_per_zz=2.0, sx_per_qubit=4.0, r
     r = np.broadcast_to(np.diag(p0), (n, D, D)).astype(np.complex64)
     H = H.astype(np.complex64)
     # survival of a one-qubit Bloch vector over half a layer
-    degree = np.bincount(np.ravel(pr), minlength=k)
+    degree = np.bincount(np.ravel(pr), minlength=k) if degree is None else degree
     lam = [1 - (1 - 4 * p2 / 3) ** (cz_per_zz * g / 2) * (1 - 4 * p1 / 3) ** (sx_per_qubit / 2) for g in degree]
 
     def half_noise(r):
@@ -114,6 +130,17 @@ def bloch(r, k):
     return np.column_stack(out)
 
 
+def bloch_line(X, k, reps, **noise):
+    """Same values as bloch(density(...)) for a line, from windows of at most 2 * reps + 1 qubits."""
+    out = []
+    for q in range(k):
+        a, b = max(0, q - reps), min(k, q + reps + 1)
+        degree = [(i > 0) + (i < k - 1) for i in range(a, b)]
+        e = bloch(density(X[:, a:b], b - a, reps, "line", degree=degree, **noise), b - a)
+        out.append(e[:, 3 * (q - a):3 * (q - a) + 3])
+    return np.column_stack(out)
+
+
 def noise_args(k, reps, kind, x, b=None):
     """Noise per layer from the compiled circuit that would run (b given: U(x) U(b)^dagger)."""
     from pytket import OpType
@@ -128,7 +155,7 @@ def main(name, out):
     from sklearn.preprocessing import StandardScaler
     from sklearn.svm import SVC
     t0 = time.time()
-    kernel, k, reps, kind = VARIANTS[name]
+    kernel, k, reps, kind = {**VARIANTS, **MORE_QUBITS}[name]
     df = pl.load_transactions(); y = df["Class"].to_numpy()
     tr, va, te = pl.time_split(len(df))
     P, _ = pl.pca_features(df, tr, k); P = np.asarray(P)
@@ -150,11 +177,12 @@ def main(name, out):
         a = dict(na) if noisy else {}
         R = []
         for i in range(0, len(X), 1000):
-            r = density(X[i:i + 1000], k, reps, kind, readout=RO if noisy and right else 0.0, **a)
             if kernel == "fidelity":
+                r = density(X[i:i + 1000], k, reps, kind, readout=RO if noisy and right else 0.0, **a)
                 R.append(r.reshape(len(r), -1))
             else:
-                e = bloch(r, k)
+                e = (bloch_line(X[i:i + 1000], k, reps, **a) if name in MORE_QUBITS
+                     else bloch(density(X[i:i + 1000], k, reps, kind, **a), k))
                 if noisy:
                     e = 2 * rng.binomial(SHOTS, np.clip((1 + (1 - 2 * RO) * e) / 2, 0, 1)) / SHOTS - 1
                 R.append(e)
@@ -233,6 +261,12 @@ def collect(paths):
     print("candidate:", best)
 
 
+def more_qubits(paths):
+    runs = sorted((json.load(open(p)) for p in paths), key=lambda r: r["k"])
+    assert [r["name"] for r in runs] == list(MORE_QUBITS), "one run per size is required"
+    json.dump(dict(summary=[summary(r) for r in runs], runs=runs), open("more_qubits.json", "w"), indent=1)
+
+
 def pilot(out, n=40, bw=0.1):
     """n training transactions (half frauds) x 3 bases on the candidate circuit, with expected values.
     Accept the device if RMS(device - ideal) <= 1.5 x RMS(model with shots - ideal)."""
@@ -278,6 +312,8 @@ if __name__ == "__main__":
         main(sys.argv[2], sys.argv[3])
     elif sys.argv[1] == "collect":
         collect(sys.argv[2:])
+    elif sys.argv[1] == "more-qubits":
+        more_qubits(sys.argv[2:])
     elif sys.argv[1] == "pilot":
         pilot(sys.argv[2])
     else:

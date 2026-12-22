@@ -2,7 +2,7 @@
   "case_id": "machine-learning/fraud-detection",
   "domain": "machine-learning",
   "title": "Card-fraud scoring with a fidelity quantum kernel (QSVM) on the ULB data set",
-  "last_tested": "2026-12-21",
+  "last_tested": "2026-12-22",
   "versions": {
     "numpy": "2.4.6",
     "pandas": "3.1.2",
@@ -118,7 +118,7 @@
         "latency": true,
         "needs_qpu": false
       },
-      "would_flip_if": "XGBoost + proj-line-r2-k6 beats XGBoost + logistic regression and XGBoost + RBF-SVM in at least 7 of 8 subsamples (now 6 and 3); a full GO also needs a circuit that a CPU cannot simulate (now 6 qubits); time per transaction 0.0199 s, budget 0.1 s"
+      "would_flip_if": "XGBoost + proj-line-r2-k6 beats XGBoost + logistic regression and XGBoost + RBF-SVM in at least 7 of 8 subsamples (now 6 and 3); a full GO also needs a circuit that a CPU cannot simulate (now each output depends on 5 qubits); time per transaction 0.0199 s, budget 0.1 s"
     },
     {
       "horizon": "near-future",
@@ -131,7 +131,7 @@
         "latency": false,
         "needs_qpu": false
       },
-      "would_flip_if": "XGBoost + proj-line-r2-k6 beats XGBoost + logistic regression and XGBoost + RBF-SVM in at least 7 of 8 subsamples (now 3 and 1); a full GO also needs a circuit that a CPU cannot simulate (now 6 qubits); time per transaction 0.739 s, budget 0.1 s"
+      "would_flip_if": "XGBoost + proj-line-r2-k6 beats XGBoost + logistic regression and XGBoost + RBF-SVM in at least 7 of 8 subsamples (now 3 and 1); a full GO also needs a circuit that a CPU cannot simulate (now each output depends on 5 qubits); time per transaction 0.739 s, budget 0.1 s"
     },
     {
       "horizon": "later",
@@ -144,7 +144,7 @@
         "latency": false,
         "needs_qpu": false
       },
-      "would_flip_if": "XGBoost + proj-line-r2-k6 beats XGBoost + logistic regression and XGBoost + RBF-SVM in at least 7 of 8 subsamples (now 3 and 1); a full GO also needs a circuit that a CPU cannot simulate (now 6 qubits); time per transaction 0.672 s, budget 0.1 s"
+      "would_flip_if": "XGBoost + proj-line-r2-k6 beats XGBoost + logistic regression and XGBoost + RBF-SVM in at least 7 of 8 subsamples (now 3 and 1); a full GO also needs a circuit that a CPU cannot simulate (now each output depends on 5 qubits); time per transaction 0.672 s, budget 0.1 s"
     }
   ],
   "variants": [

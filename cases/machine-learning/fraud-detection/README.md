@@ -3,7 +3,7 @@
 > Score card transactions for fraud with a quantum kernel (QSVM), and decide, for today's devices,
 > early fault tolerance and full fault tolerance, whether the QPU is worth booking.
 
-**Status:** last tested 2026-12-21. `pipeline.ipynb`: 52 cells, 0 errors, 188 s on a
+**Status:** last tested 2026-12-22. `pipeline.ipynb`: 54 cells, 0 errors, 408 s on a
 laptop CPU. Everything quantum is simulated or estimated; nothing ran on hardware.
 
 ![The 8-layer pipeline for this case](figures/pipeline.png)
@@ -116,6 +116,22 @@ logistic regression appears only with simulated noise: with the ideal kernel the
 
 Over 8 subsamples the original QSVM alone scores 0.718 +- 0.038, and logistic regression 0.735 +- 0.013.
 
+### Do more qubits help?
+
+Exploratory follow-up of the selected design (projected, line, 2 repeats), run on 2026-12-22 after the selection.
+The classical second stages get the same k features. The candidate is unchanged.
+
+| k | CZ | ms per transaction | test PR-AUC, ideal / noisy | ideal vs +logreg (wins) | ideal vs +RBF (wins) | noisy vs +logreg (wins) | noisy vs +RBF (wins) | Quality check |
+|---|---|---|---|---|---|---|---|---|
+| 4 | 12 | 16 | 0.802 / 0.801 | -0.0009 (3/8) | +0.0041 (6/8) | -0.0017 (1/8) | +0.0032 (5/8) | fail |
+| 6 | 20 | 20 | 0.802 / 0.803 | -0.0004 (3/8) | -0.0017 (1/8) | +0.0010 (6/8) | -0.0003 (3/8) | fail |
+| 8 | 28 | 23 | 0.803 / 0.802 | +0.0040 (5/8) | +0.0017 (2/8) | +0.0029 (3/8) | +0.0006 (2/8) | fail |
+| 10 | 36 | 27 | 0.802 / 0.797 | -0.0005 (3/8) | +0.0041 (5/8) | -0.0047 (0/8) | -0.0002 (4/8) | fail |
+| 12 | 44 | 31 | 0.801 / 0.798 | +0.0003 (4/8) | +0.0033 (5/8) | -0.0033 (1/8) | -0.0003 (2/8) | fail |
+
+No size passes. More qubits do not make this circuit hard to simulate either: each measured value depends on at
+most 5 qubits, whatever k is, so a CPU can compute it. A harder circuit also needs more depth or connections.
+
 ## Verdict per horizon
 
 The verdict applies to this setup (ULB data, time split, n_train = 400), not to quantum machine learning in
@@ -129,6 +145,8 @@ general. It refers to the selected variant.
 
 PARTIAL-GO means every check passes except "needs a QPU". It would take a second stage that beats both classical
 second stages in at least 7 of 8 subsamples. A GO also needs a circuit that a CPU cannot simulate.
+"Needs a QPU" counts the qubits each circuit output depends on (5 here) and asks for more than 30. This is
+necessary, not proof of hardness. The first published version counted all qubits, which is wrong for this circuit.
 
 ## Why keep estimating after a NO-GO
 
@@ -218,6 +236,7 @@ on the dataset page.
   and fidelity kernel, QSVM, pytket circuits and routing, noise model, Mitiq bridge, Stim memory
   experiment, Resource Estimator wrapper, timing model, figures).
 - `variants.py`: the 8 variants, the pre-set rules and the pilot circuits. `variants.json`: its results.
+  `more_qubits.json`: the follow-up with 8, 10 and 12 qubits.
 - `verdict.json`: machine-readable results (8 layers, 3 horizons), written by the notebook's last
   cell and validated against `../../../schema/verdict.schema.json`.
 - `figures/`: `pipeline.png`, `pipeline_es.png`, `scaling.png`, `noise_kernel.png`.
@@ -237,6 +256,6 @@ The data (about 150 MB) is downloaded by `kagglehub` (dataset `mlg-ulb/creditcar
 account may be needed). To reuse an existing download, set `KAGGLEHUB_CACHE` to its cache folder
 before running; otherwise it goes to `data/kagglehub/` here, which git ignores. Never commit the data.
 
-Pinned versions (last tested 2026-12-21): python 3.11, numpy 2.4.6, pandas 3.1.2,
+Pinned versions (last tested 2026-12-22): python 3.11, numpy 2.4.6, pandas 3.1.2,
 scikit-learn 1.9.1, xgboost 3.2.0, pennylane 0.45.1, pytket 2.18.6, mitiq 1.1.0, cirq-core 1.6.1,
 stim 1.16.0, pymatching 2.4.0, qdk 1.35.0.

@@ -4,6 +4,10 @@ This page describes each phase and layer without reference to a specific tool. T
 each case are listed in that case's README. The goal of every layer is the same: produce **one
 number** that the next layer uses and that the decision in layer 8 can check.
 
+For an optional, more rigorous decision contract with uncertainty and evidence provenance,
+see [Methodology v0.2 (draft)](METHODOLOGY.md). This extends the current method without
+replacing the existing case verdict schema.
+
 ## Phase 1: Pre-QPU
 
 Everything here runs on classical hardware. Most applications should be stopped or reshaped here,

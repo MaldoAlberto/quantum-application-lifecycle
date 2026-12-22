@@ -1,0 +1,24 @@
+name: Methodology checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.10', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install -r requirements-methodology.txt
+      - run: python -m unittest discover -s tests -v
+      - run: python tools/evaluate_decision.py examples/asset-split.evidence.json --output /tmp/asset-split.decision.json
+      - run: diff -u examples/asset-split.decision.json /tmp/asset-split.decision.json
+      - run: python tools/build_cases_table.py
+      - run: git diff --exit-code -- README.md

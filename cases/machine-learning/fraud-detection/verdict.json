@@ -1,0 +1,225 @@
+{
+  "case_id": "machine-learning/fraud-detection",
+  "domain": "machine-learning",
+  "title": "Card-fraud scoring with a fidelity quantum kernel (QSVM) on the ULB data set",
+  "last_tested": "2026-12-21",
+  "versions": {
+    "numpy": "2.4.6",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.9.1",
+    "xgboost": "3.2.0",
+    "kagglehub": "1.0.3",
+    "pennylane": "0.45.1",
+    "pytket": "2.18.6",
+    "mitiq": "1.1.0",
+    "cirq-core": "1.6.1",
+    "stim": "1.16.0",
+    "pymatching": "2.4.0",
+    "qsharp": "1.31.0",
+    "qdk": "1.35.0"
+  },
+  "instance": {
+    "description": "ULB credit-card fraud (284,807 transactions, 492 frauds), time-ordered split; QSVM on k = 4 PCA features, n_train = 400 (20% frauds), ZZ-type / IQP-style embedding; the verdict refers to the selected variant proj-line-r2-k6 (6 qubits)",
+    "size": 400,
+    "qubits": 6,
+    "data": "real"
+  },
+  "layers": [
+    {
+      "id": 1,
+      "name": "Formulation",
+      "phase": "pre-qpu",
+      "tool": "pandas + scikit-learn (time split, PCA)",
+      "runs_on": "CPU",
+      "metric": "explained variance of k = 4 PCA features",
+      "value": 0.2147,
+      "unit": "fraction"
+    },
+    {
+      "id": 2,
+      "name": "Classical baseline",
+      "phase": "pre-qpu",
+      "tool": "scikit-learn + XGBoost",
+      "runs_on": "CPU",
+      "metric": "test PR-AUC, best classical, full data (xgboost); matched = 0.746",
+      "value": 0.7866,
+      "unit": "PR-AUC"
+    },
+    {
+      "id": 3,
+      "name": "Algorithm (ideal simulation)",
+      "phase": "pre-qpu",
+      "tool": "PennyLane fidelity kernel + scikit-learn SVC",
+      "runs_on": "CPU+QPU loop",
+      "metric": "test PR-AUC, QSVM IQP-style, k = 4",
+      "value": 0.7401,
+      "unit": "PR-AUC"
+    },
+    {
+      "id": 4,
+      "name": "Compilation",
+      "phase": "pre-qpu",
+      "tool": "pytket FullPeepholeOptimise + DefaultMappingPass",
+      "runs_on": "CPU",
+      "metric": "CZ per kernel-entry circuit on a line, k = 4",
+      "value": 92,
+      "unit": "CZ"
+    },
+    {
+      "id": 5,
+      "name": "Execution + error mitigation",
+      "phase": "qpu",
+      "tool": "Mitiq ZNE + PennyLane default.mixed",
+      "runs_on": "QPU shots + CPU",
+      "metric": "mean |kernel error| after ZNE (noisy 0.613, spread 0.035)",
+      "value": 0.4142,
+      "unit": "kernel units"
+    },
+    {
+      "id": 6,
+      "name": "Error correction + decoding",
+      "phase": "qpu",
+      "tool": "Stim + PyMatching",
+      "runs_on": "QPU + decoder",
+      "metric": "surface-code Lambda at p = 1e-3",
+      "value": 10.87,
+      "unit": "Lambda"
+    },
+    {
+      "id": 7,
+      "name": "Fault-tolerant resource estimate",
+      "phase": "estimation-decision",
+      "tool": "Microsoft Resource Estimator (qubit_gate_ns_e4, 0.1% budget)",
+      "runs_on": "CPU",
+      "metric": "time to score one transaction (92 entries x 68 shots)",
+      "value": 3.35,
+      "unit": "seconds"
+    },
+    {
+      "id": 8,
+      "name": "Decision",
+      "phase": "estimation-decision",
+      "tool": "go / no-go rule",
+      "runs_on": "CPU",
+      "metric": "all checks pass on any horizon",
+      "value": false,
+      "unit": "boolean"
+    }
+  ],
+  "horizons": [
+    {
+      "horizon": "today",
+      "decides_it": "four checks on the selected variant: quality, noise, latency, needs a QPU",
+      "tools": "PennyLane, pytket, variants.py",
+      "verdict": "NO-GO",
+      "checks": {
+        "quality": false,
+        "noise": true,
+        "latency": true,
+        "needs_qpu": false
+      },
+      "would_flip_if": "XGBoost + proj-line-r2-k6 beats XGBoost + logistic regression and XGBoost + RBF-SVM in at least 7 of 8 subsamples (now 6 and 3); a full GO also needs a circuit that a CPU cannot simulate (now 6 qubits); time per transaction 0.0199 s, budget 0.1 s"
+    },
+    {
+      "horizon": "near-future",
+      "decides_it": "four checks on the selected variant: quality, noise, latency, needs a QPU",
+      "tools": "Stim + PyMatching, Resource Estimator (e3, 10%)",
+      "verdict": "NO-GO",
+      "checks": {
+        "quality": false,
+        "noise": true,
+        "latency": false,
+        "needs_qpu": false
+      },
+      "would_flip_if": "XGBoost + proj-line-r2-k6 beats XGBoost + logistic regression and XGBoost + RBF-SVM in at least 7 of 8 subsamples (now 3 and 1); a full GO also needs a circuit that a CPU cannot simulate (now 6 qubits); time per transaction 0.739 s, budget 0.1 s"
+    },
+    {
+      "horizon": "later",
+      "decides_it": "four checks on the selected variant: quality, noise, latency, needs a QPU",
+      "tools": "Resource Estimator (e4, 0.1%)",
+      "verdict": "NO-GO",
+      "checks": {
+        "quality": false,
+        "noise": true,
+        "latency": false,
+        "needs_qpu": false
+      },
+      "would_flip_if": "XGBoost + proj-line-r2-k6 beats XGBoost + logistic regression and XGBoost + RBF-SVM in at least 7 of 8 subsamples (now 3 and 1); a full GO also needs a circuit that a CPU cannot simulate (now 6 qubits); time per transaction 0.672 s, budget 0.1 s"
+    }
+  ],
+  "variants": [
+    {
+      "name": "fid-all-r2-k4",
+      "metric": "test PR-AUC, XGBoost + variant, device noise and shots (mean of 8)",
+      "value": 0.7954,
+      "eligible": false
+    },
+    {
+      "name": "fid-line-r2-k4",
+      "metric": "test PR-AUC, XGBoost + variant, device noise and shots (mean of 8)",
+      "value": 0.7982,
+      "eligible": false
+    },
+    {
+      "name": "fid-line-r1-k4",
+      "metric": "test PR-AUC, XGBoost + variant, device noise and shots (mean of 8)",
+      "value": 0.7992,
+      "eligible": false
+    },
+    {
+      "name": "proj-all-r2-k4",
+      "metric": "test PR-AUC, XGBoost + variant, device noise and shots (mean of 8)",
+      "value": 0.7992,
+      "eligible": true
+    },
+    {
+      "name": "proj-line-r2-k4",
+      "metric": "test PR-AUC, XGBoost + variant, device noise and shots (mean of 8)",
+      "value": 0.8008,
+      "eligible": true
+    },
+    {
+      "name": "proj-line-r1-k4",
+      "metric": "test PR-AUC, XGBoost + variant, device noise and shots (mean of 8)",
+      "value": 0.7994,
+      "eligible": true
+    },
+    {
+      "name": "fid-line-r2-k6",
+      "metric": "test PR-AUC, XGBoost + variant, device noise and shots (mean of 8)",
+      "value": 0.7996,
+      "eligible": false
+    },
+    {
+      "name": "proj-line-r2-k6",
+      "metric": "test PR-AUC, XGBoost + variant, device noise and shots (mean of 8)",
+      "value": 0.8032,
+      "eligible": true
+    }
+  ],
+  "best_variant": "proj-line-r2-k6",
+  "assumptions": [
+    "Variants: second stage on the top 1% by XGBoost score; combiner fitted on about 24 validation frauds; all subsamples share one test set",
+    "Everything simulated on a laptop CPU; 'runs_on' describes a hybrid deployment",
+    "Time-ordered split: train first 56%, validation next 14%, test last 30% of transactions",
+    "Quantum side: n_train = 400 with 20% frauds; validation subset = all validation frauds + 5,000 legitimate",
+    "Ideal kernel from statevectors (one simulation per sample); on hardware each entry is a separate circuit",
+    "Noise model stated, not calibrated: depolarizing 3e-4 (1q), 8e-3 (2q), 1.5% readout; ZNE values exact (no shot noise)",
+    "Shots per entry resolve the entry to 10% of the off-diagonal spread; ZNE multiplies shots by 3 x sum(Richardson weights^2)",
+    "Physical shot time = depth x 60 ns + 2 us readout/reset; no queue or job overhead",
+    "Resource Estimator gets logical counts (rotations, rotation depth), not a compiled program",
+    "Real-time scoring budget 100 ms per transaction (order of magnitude)"
+  ],
+  "extrapolated": [
+    "Scale curve: support-vector fraction (0.23) and shots per entry measured at n = 400, k = 4, held fixed for other n",
+    "ZNE study on 45 entries (10 training transactions), not the full kernel; noisy PR-AUC comes from variants.py (layer-level noise model with shots)"
+  ],
+  "references": [
+    "arXiv:2610.17027",
+    "arXiv:2608.15718",
+    "arXiv:2208.01203",
+    "arXiv:2403.07059",
+    "arXiv:2208.11060",
+    "arXiv:2111.05451"
+  ]
+}

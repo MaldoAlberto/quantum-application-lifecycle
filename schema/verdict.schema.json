@@ -56,11 +56,29 @@
           "horizon": {"enum": ["today", "near-future", "later"]},
           "decides_it": {"type": "string"},
           "tools": {"type": "string"},
-          "verdict": {"enum": ["GO", "NO-GO", "INCONCLUSIVE"]},
-          "would_flip_if": {"type": "string"}
+          "verdict": {"enum": ["GO", "PARTIAL-GO", "NO-GO", "INCONCLUSIVE"]},
+          "would_flip_if": {"type": "string"},
+          "checks": {"type": "object", "additionalProperties": {"type": "boolean"},
+                     "description": "check name -> passed (optional)"}
         }
       }
     },
+    "variants": {
+      "type": "array",
+      "description": "Versions of the quantum component that were compared (optional)",
+      "items": {
+        "type": "object",
+        "required": ["name", "metric", "value", "eligible"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string"},
+          "metric": {"type": "string"},
+          "value": {"type": "number"},
+          "eligible": {"type": "boolean"}
+        }
+      }
+    },
+    "best_variant": {"type": "string", "description": "Variant selected for hardware (optional)"},
     "assumptions": {"type": "array", "items": {"type": "string"}},
     "extrapolated": {"type": "array", "items": {"type": "string"}},
     "references": {"type": "array", "items": {"type": "string"}}

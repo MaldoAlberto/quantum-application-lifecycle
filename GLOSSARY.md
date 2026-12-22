@@ -22,7 +22,17 @@ Terms used in the case notebooks (first case: [`cases/optimization/asset-split/p
 
 **EFTQC / FTQC** (Ch. 7). Early fault-tolerant and fully fault-tolerant quantum computing. EFTQC: few logical qubits, modest code distance, and an algorithm that tolerates some logical failure. FTQC: large codes and very low logical failure.
 
+**Fidelity kernel** (fraud-detection case). A similarity between two data points: the probability that their quantum states overlap. Scoring one new point needs one circuit per support vector.
+
 **Folding** (Ch. 5). Increasing noise on purpose by replacing a circuit $U$ with $U(U^\dagger U)^k$. The result is the same in theory but has $2k+1$ times the gate noise.
+
+**PARTIAL-GO** (fraud-detection case). Every check of the verdict passes except that a CPU can still simulate the circuit: the method helps, but no quantum computer is needed.
+
+**PR-AUC** (fraud-detection case). Area under the precision-recall curve. It rewards ranking the rare cases (frauds) first, so it suits very unbalanced data.
+
+**Projected kernel** (fraud-detection case). A similarity built from single-qubit measurements ($X$, $Y$, $Z$) of each data point's state. Three circuit settings per point, whatever the training size.
+
+**Support vectors** (fraud-detection case). The training points an SVM keeps to make predictions.
 
 **Λ (Lambda), suppression factor** (Ch. 6). How many times the logical error drops each time the code distance grows by 2. $\Lambda > 1$ means the code is below threshold; $\Lambda \approx 10$ means each step is a big win; $\Lambda \approx 1$ means more qubits buy almost nothing.
 

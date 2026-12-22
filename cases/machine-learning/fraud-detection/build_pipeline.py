@@ -589,7 +589,8 @@ uniform: errors that differ from qubit to qubit and drift in time break the affi
 8.3 therefore decides on the PR-AUC with noise and shots, not on the kernel error.
 </details>
 
-**Chapter 5 summary.** Today's noise level wipes out most of the kernel at $k=4$; ZNE recovers part of
+**Chapter 5 summary.** Today's noise level shrinks the kernel values strongly at $k=4$, although their order is
+largely kept (Section 8.3 measures the effect on PR-AUC); ZNE recovers part of
 it and multiplies the shots per entry.
 """)
 
@@ -860,6 +861,50 @@ for n_, sh, t_ in USE:
     print(f"{n_:46s} {t_:9.3g} s  capacity {1 / t_:9.3g}/s  use {100 * RATE * sh * t_:8.3g}%")
 """)
 md(r"""
+**What the quantum part is made of.** Each table splits one total into shares (`resources.py`). The totals are
+different, so shares from different tables must not be added. For the error, each source is switched on alone and
+compared with the ideal values; together they interact, so the total error is larger than the sum.
+""")
+code(r"""
+import resources as RS
+Xr = 0.1 * PCS[k_c][q_idx]
+g_logical, g_compiled = RS.gates(CAND, Xr[0])
+RES = {"designed circuit, gates": g_logical, "compiled circuit, gates": g_compiled,
+       "QPU time per transaction, s (estimated)": RS.qpu_time(CAND),
+       "mean squared error of the measured values, by source (simulated)": RS.error(CAND, Xr),
+       "compute time per incoming transaction, s": RS.hybrid_time(CAND, LAT["single"], SHARE, Xr, y[q_idx]),
+       "physical qubits, early FT (estimated)": RS.physical_qubits(CAND, "qubit_gate_ns_e3", 0.1),
+       "physical qubits, full FT (estimated)": RS.physical_qubits(CAND, "qubit_gate_ns_e4", 1e-3)}
+for title, d in RES.items():
+    print(title)
+    for n_, (v_, p_) in sorted(d.items(), key=lambda t: -t[1][1]):
+        print(f"    {n_:44s} {v_:10.4g}  {p_:5.1f}%")
+""")
+md(r"""
+**CPU, GPU and QPU: who does what.** XGBoost and the final SVM always run on the CPU. The quantum step, the
+$\langle X\rangle, \langle Y\rangle, \langle Z\rangle$ of each qubit, can run in three places: simulated on a CPU,
+simulated on a GPU, or executed on a QPU. The CPU and GPU times come from `processors.json`, measured once with
+`processors.py` on an Apple M1 (same operations, complex64). The QPU time is an estimate, without queue or job
+overhead. The batch is the whole test period.
+""")
+code(r"""
+PROC = json.load(open("processors.json"))
+N_BAND = VAR["runs"][0]["n_band_test"]
+row = next(r for r in PROC["rows"] if r["k"] == k_c and r["batch"] == N_BAND)
+STEP = {"CPU": row["cpu_s"], "GPU": row["gpu_s"], "QPU": N_BAND * CAND["t_tx"]}
+T_REST = len(te) * LAT["batched"] + RS.svm_batch_time(CAND, Xr, y[q_idx], N_BAND)
+FLOWS = {f"quantum step on {p}": RS.shares({"CPU": T_REST + (STEP[p] if p == "CPU" else 0), "GPU": STEP["GPU"] if p == "GPU" else 0,
+                                           "QPU": STEP["QPU"] if p == "QPU" else 0}) for p in STEP}
+print(f"batch: {len(te):,} transactions, {N_BAND} reach the second stage; XGBoost + SVM take {T_REST * 1e3:.0f} ms on the CPU")
+for n_, d in FLOWS.items():
+    print(f"  {n_:21s} total {sum(v for v, _ in d.values()):8.3g} s   " + "  ".join(f"{p} {100 * v / sum(x for x, _ in d.values()):5.1f}%" for p, (v, _) in d.items()))
+print("simulation only, CPU vs GPU:")
+for r in PROC["rows"]:
+    print(f"  k = {r['k']:2d}, batch {r['batch']:6,}: CPU {r['cpu_s'] * 1e3:9.3g} ms, GPU {r['gpu_s'] * 1e3:9.3g} ms, GPU speedup {r['cpu_s'] / r['gpu_s']:.2f}x")
+RS.processors_figure(STEP, FLOWS, "figures/processors.png")
+display(Image("figures/processors.png", width=860))
+""")
+md(r"""
 **The verdict.** Four checks per horizon: **quality** (rule above; with device noise today, ideal later),
 **noise** (validation PR-AUC drops by at most 0.02 today; $\Lambda > 2$ at $10^{-3}$ later), **latency** (under the
 assumed 100 ms) and **needs a QPU** (each circuit output depends
@@ -1044,11 +1089,26 @@ We took one machine-learning application through the eight layers:
 - **Ran** a fidelity quantum kernel in ideal simulation: comparable to the matched baseline, below the
   full one; the angle kernel has a classical closed form; the IQP-style kernel concentrates.
 - **Compiled** each kernel entry: about $k^2$ CZ plus routing.
-- **Added noise** and mitigated with ZNE: the kernel is mostly lost at $k=4$ and ZNE recovers part.
+- **Added noise** and mitigated with ZNE: at $k=4$ the fidelity kernel values shrink strongly and ZNE recovers
+  part, but the cascade PR-AUC drops only from 0.800 to 0.795.
 - **Checked** error correction (Λ) and **estimated** the fault-tolerant cost per transaction.
 - **Compared variants** as a second stage after XGBoost: a projected kernel on a line fits the latency budget
   and tolerates the stated noise.
+- **Tried more qubits** (8, 10 and 12) in the same design: no size passes the quality check.
 - **Decided**: NO-GO, because simple classical second stages do about as well.
+
+**Two questions, two answers**
+
+| Question | Compared with | Answer today |
+|---|---|---|
+| **1. Does the quantum component work?** | chance, its own ideal version, the time limit | **Yes, in simulation.** With device noise and shots, validation PR-AUC is 0.717 (chance: 0.006; ideal: 0.722), at about 20 ms per transaction without queue or job overhead. Not yet tested on hardware |
+| **2. Is it worth using a QPU?** | the best classical alternative | **No (NO-GO).** As a second stage it lifts XGBoost from 0.787 to 0.803, but logistic regression reaches 0.802, and a CPU can simulate the circuit |
+
+Question 1 was added after seeing the results, so it is a description, not a pre-set test. The verdict in
+`verdict.json` answers question 2.
+
+**When would a QPU be useful here?** When it improves the result over the classical alternatives, with a circuit
+that a CPU cannot simulate, within the allowed time and noise. Adding qubits alone did not achieve this.
 
 The lesson carries over to other quantum kernel use cases: count circuits per prediction, shots per
 circuit and time per shot before comparing accuracy tables.

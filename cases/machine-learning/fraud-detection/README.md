@@ -3,8 +3,18 @@
 > Score card transactions for fraud with a quantum kernel (QSVM), and decide, for today's devices,
 > early fault tolerance and full fault tolerance, whether the QPU is worth booking.
 
-**Status:** last tested 2026-12-22. `pipeline.ipynb`: 54 cells, 0 errors, 408 s on a
-laptop CPU. Everything quantum is simulated or estimated; nothing ran on hardware.
+**Status:** last tested 2026-12-22. `pipeline.ipynb`: 58 cells, 0 errors, 4 to 12 min on a
+laptop, depending on its load. Everything quantum is simulated or estimated; nothing ran on hardware.
+
+## Two questions, two answers
+
+| Question | Compared with | Answer today |
+|---|---|---|
+| **1. Does the quantum component work?** | chance, its own ideal version, the time limit | **Yes, in simulation.** With device noise and shots, validation PR-AUC is 0.717 (chance: 0.006; ideal: 0.722), at about 20 ms per transaction without queue or job overhead. Not yet tested on hardware |
+| **2. Is it worth using a QPU?** | the best classical alternative | **No (NO-GO).** As a second stage it lifts XGBoost from 0.787 to 0.803, but logistic regression reaches 0.802, and a CPU can simulate the circuit |
+
+Question 1 was added after seeing the results, so it is a description, not a pre-set test. The verdict in
+`verdict.json` answers question 2.
 
 ![The 8-layer pipeline for this case](figures/pipeline.png)
 
@@ -115,6 +125,43 @@ XGBoost alone scores 0.787. The candidate, chosen on validation only, is **proj-
 logistic regression appears only with simulated noise: with the ideal kernel the gain is -0.0004, so read it as a tie.
 
 Over 8 subsamples the original QSVM alone scores 0.718 +- 0.038, and logistic regression 0.735 +- 0.013.
+
+### What the quantum part is made of
+
+Selected variant, 6 qubits, 3 circuits x 1,000 shots per transaction. Each row splits a different total, so
+shares from different rows must not be added. Computed by `resources.py`.
+
+| Resource | Total | Share of each part | Source |
+|---|---|---|---|
+| Designed circuit | 34 gates | H 35%, RZ 35%, ZZ 29% | counted |
+| Compiled circuit | 155 gates, depth 77 | RZ 54%, SX 34%, CZ 13% | counted |
+| QPU time per transaction | 19.9 ms | gate layers 70%, readout and reset 30% | estimated, no queue |
+| Error of the measured values, each source alone | mean squared | CZ 63%, finite shots 25%, readout 11%, one-qubit gates 0.1% | simulated |
+| Compute time per incoming transaction | second stage on 1% of traffic | quantum 61%, XGBoost 38%, SVM 0.9% | QPU estimated, CPU measured |
+| Physical qubits, early / full fault tolerance | 147,000 / 40,000 | T-state factories 99% / 98%, algorithm 1% / 2% | estimated |
+
+CZ gates are 13% of the compiled gates but the largest source of error, so they are the first thing to reduce. Every
+gate layer counts 60 ns here; many superconducting devices run RZ in software at no time cost, which would make
+the gate share smaller.
+
+### CPU, GPU and QPU: who does what
+
+XGBoost and the final SVM run on the CPU. The quantum step can be simulated on a CPU or a GPU, or executed on a
+QPU. Batch: the whole test period, 85,442 transactions, of which 907 reach the quantum step.
+
+| Quantum step runs on | Time of the quantum step | Whole workflow | CPU | GPU | QPU | Source |
+|---|---|---|---|---|---|---|
+| CPU | 2.8 ms | 27 ms | 100% | 0% | 0% | measured |
+| GPU | 1.5 ms | 26 ms | 94.1% | 5.9% | 0% | measured |
+| QPU | 18 s | 18 s | 0.1% | 0% | 99.9% | QPU estimated, no queue |
+
+![Time of the quantum step and share of each processor](figures/processors.png)
+
+At 6 qubits the simulation is thousands of times faster than the estimated QPU time, because the QPU repeats each
+circuit 1,000 times. The GPU (Apple M1) is about 2 times faster than the CPU for batches, and slower for a single
+transaction (0.65 ms against 0.10 ms). Simulating all $2^k$ amplitudes doubles in cost with each qubit; this
+circuit avoids that, because each output depends on at most 5 qubits. Measured times change with the machine and
+its load. XGBoost was not tested on the GPU.
 
 ### Do more qubits help?
 
@@ -235,6 +282,8 @@ on the dataset page.
 - `pipeline.py`: helpers (data loading, time split, PCA, metrics, classical baselines, embeddings
   and fidelity kernel, QSVM, pytket circuits and routing, noise model, Mitiq bridge, Stim memory
   experiment, Resource Estimator wrapper, timing model, figures).
+- `processors.py`: the quantum step on a CPU and a GPU (needs `mlx`); `processors.json`: its results.
+- `resources.py`: composition and share of each resource of the selected variant.
 - `variants.py`: the 8 variants, the pre-set rules and the pilot circuits. `variants.json`: its results.
   `more_qubits.json`: the follow-up with 8, 10 and 12 qubits.
 - `verdict.json`: machine-readable results (8 layers, 3 horizons), written by the notebook's last

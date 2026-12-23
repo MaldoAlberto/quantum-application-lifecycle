@@ -20,7 +20,8 @@ md(r"""
 Repository: [quantum-application-lifecycle](https://github.com/MaldoAlberto/quantum-application-lifecycle), case `cases/machine-learning/fraud-detection`.
 [Open in Google Colab](https://colab.research.google.com/github/MaldoAlberto/quantum-application-lifecycle/blob/main/cases/machine-learning/fraud-detection/pipeline.ipynb).
 
-Welcome. This is a **tutorial**, not a challenge: there is nothing to grade, and every cell runs as written.
+Welcome. This is a **tutorial**: every cell runs as written. Each chapter opens with a question to keep in mind, and
+[Question this demo](#question-this-demo) helps you bring the decision to your own problem.
 
 This is the second case of the repository. The first case ([asset split](../../optimization/asset-split/))
 was an optimization problem. This one is **machine learning**: score each card transaction as fraud
@@ -77,6 +78,7 @@ md(r"""
   - [8.2 The scale curve](#sec-8-2)
   - [8.3 Verdict per hardware horizon](#sec-8-3)
   - [8.4 The pipeline in one figure, and verdict.json](#sec-8-4)
+- [Question this demo](#question-this-demo)
 - [Wrap-up](#wrap-up)
 - [What to try next](#what-to-try-next)
 - [References](#references)
@@ -105,7 +107,7 @@ numbers from the data to that latency, one layer and one tool at a time:
 | 5 | Error mitigation | Mitiq (Unitary Fund) ZNE, executor = PennyLane `default.mixed` | |
 | 6 | Error correction | Stim + PyMatching surface-code memory | case-1 Λ |
 | 7 | FT resource estimate | Microsoft Resource Estimator (`qdk`) | |
-| 8 | Decision | one table, three checks per horizon | |
+| 8 | Decision | one table, four checks per horizon | |
 """)
 
 md(r"""
@@ -207,6 +209,8 @@ we compress the 29 inputs to k principal components. The quantum side trains on 
 20% of them frauds.
 </div>
 
+**Question to keep in mind.** What does a mistake cost in your problem, and who pays for it: a missed case or a false alarm?
+
 **Runs on (hybrid deployment):** CPU
 
 * **Step:** time-ordered split; standardize on train; PCA to $k$ features rescaled to unit variance.
@@ -265,6 +269,8 @@ md(r"""
 features, all 159,000 training rows). The matched one tells us if the quantum kernel is a good
 kernel; the full one tells us if it is a good product.
 </div>
+
+**Question to keep in mind.** What is the simplest solution you would accept in your problem? Have you given it a fair chance?
 
 **Runs on (hybrid deployment):** CPU
 
@@ -350,6 +356,8 @@ overlap. An SVM then uses those overlaps as its similarity measure. In simulatio
 state once and take all overlaps by matrix multiplication. A real QPU cannot do that: it must run one
 circuit, many times, for every pair.
 </div>
+
+**Question to keep in mind.** What would a quantum model have to see in your data that a classical one does not? Why do you believe it is there?
 
 **Runs on (hybrid deployment):** CPU+QPU loop (kernel entries on the QPU, SVM on the CPU)
 
@@ -459,6 +467,8 @@ embedding couples every pair of qubits, but real chips only couple neighbours, s
 SWAPs. We count two-qubit gates (CZ) on a line and on a sparse "ladder" map.
 </div>
 
+**Question to keep in mind.** What did the design assume about the machine? Which of those assumptions would you check first?
+
 **Runs on (hybrid deployment):** CPU
 
 * **Step:** build $U(b)^\dagger U(a)$ in pytket, `FullPeepholeOptimise`, then `DefaultMappingPass`
@@ -523,6 +533,8 @@ ideal kernel. Then we apply zero-noise extrapolation (ZNE): run each circuit at 
 noise and extrapolate back to zero. ZNE costs extra shots.
 </div>
 
+**Question to keep in mind.** How would you notice that noise changed your decision, and not only your numbers?
+
 **Runs on (hybrid deployment):** QPU shots + CPU
 
 * **Step:** noise model from case 1 (depolarizing 3e-4 per 1q gate, 8e-3 per CZ, 1.5% readout);
@@ -570,7 +582,7 @@ display(Image("figures/noise_kernel.png", width=420))
 FIG[5] = f"kernel |error| {ERR_NOISY:.2f} noisy -> {ERR_ZNE:.2f} ZNE; {SHOTS_TODAY:,} shots/entry"
 """)
 md(r"""
-**Reading the output.** With about a hundred CZ, the noisy kernel entries collapse toward a small
+**Reading the output.** With about a hundred CZ, the noisy kernel entries shrink toward a small
 value: noise mixes the state, pulling the all-zeros probability toward that of a fully mixed state,
 $2^{-k}$. ZNE moves them back up but does not restore them to within the spread of the ideal
 entries, which is what the SVM needs. This cell reports the kernel error only,
@@ -605,6 +617,8 @@ md(r"""
 helps if the physical error rate is below a threshold; then each step up in code distance divides the
 logical error by a factor Λ. We measure Λ for a surface code at two error rates.
 </div>
+
+**Question to keep in mind.** If hardware errors were solved tomorrow, which problem of your application would still be there?
 
 **Runs on (hybrid deployment):** QPU + decoder
 
@@ -659,6 +673,8 @@ fault-tolerant machine (qubits and time per shot), then multiply: shots per entr
 transaction (= support vectors). That is the time to score one transaction, compared with XGBoost.
 </div>
 
+**Question to keep in mind.** Who set the time limit in your problem, and what happens if it is missed?
+
 **Runs on (hybrid deployment):** CPU
 
 * **Step:** logical counts of $U(b)^\dagger U(a)$ (rotations and rotation depth of the IQP-style
@@ -702,8 +718,8 @@ needs tens of shots. Scoring one transaction takes a few seconds on every horizo
 device, before any queue or job overhead; early and full fault tolerance), against about 0.1 us
 per transaction for XGBoost in a batch and about 0.1 ms one at a time: roughly $10^4$ to $10^7$
 times slower, and more than an order of magnitude above the assumed 100 ms budget. Today's device
-is not slower here only because its physical shots are fast; Chapter 5 showed its kernel entries
-are wrong.
+is not slower here only because its physical shots are fast; Chapter 5 showed that noise shrinks its
+kernel entries strongly.
 
 <details>
 <summary><b>Check your understanding.</b> What would cut the time per transaction most?</summary>
@@ -728,6 +744,8 @@ md(r"""
 grow with qubits and data, and a verdict for today, the near future and later, each with the
 condition that would flip it.
 </div>
+
+**Question to keep in mind.** What evidence would make you change your mind, in either direction? Write it before you see the verdict.
 
 <a id="sec-8-1"></a>
 
@@ -1111,6 +1129,65 @@ print(f"wrote verdict.json, valid ({how}):", {h["horizon"]: h["verdict"] for h i
 """)
 
 # ---------------------------------------------------------------- wrap-up
+md(r"""
+<a id="question-this-demo"></a>
+
+## Question this demo
+
+There is no answer key here. The goal is to ask better questions and to reach a decision you can defend.
+
+**You can use an AI assistant.** It is good at the general part: concepts, options, known risks, counterarguments. It
+does not know your data, your costs, your limits or who is responsible. **The concrete part is yours.**
+
+### 1. From the general to the concrete
+
+| Open question | An AI can help with (general) | Only you can say (concrete) |
+|---|---|---|
+| Is this problem worth solving better? | How others measure its value | What changes for your users if it improves, and who confirmed it |
+| What counts as a good result? | Usual metrics and their blind spots | Which mistake you cannot accept |
+| What must a new method beat? | Common classical methods | What you use today and how well it really works |
+| Why quantum here? | Where quantum methods are expected to help | Which feature of *your* problem matches that reason |
+| Can the data support the conclusion? | Typical biases and leaks | How your data was collected and what is missing |
+| When is the answer too late or too expensive? | Factors that add time and cost | Your real limit and who set it |
+| What would make you stop? | Examples of stopping rules | The result that would make *you* say no |
+
+### 2. Is it a good question?
+
+- Could the answer be "no"? If not, it is not a question yet.
+- Would the answer change what you do next?
+- Does it name a comparison: better than what, for whom, under which conditions?
+- Is it about your case, or would it fit any project without changing a word?
+
+### 3. Be critical of the AI, and of us
+
+Ask the assistant, and then judge its reply:
+
+- What are you assuming about my problem that I did not tell you?
+- What is the strongest argument against your answer?
+- Which part is known, which is an estimate and which is a guess? Where can I check it?
+- What information from me would change your recommendation?
+
+Then ask the same about this notebook:
+
+- Was our comparison fair to both sides? What would you have compared?
+- Which of our assumptions does not hold in your case?
+- What did we not measure that matters to you?
+- We say NO-GO. Who could reasonably disagree, and with what evidence?
+
+If a reply would be equally true for any other project, it is still general: add your facts and ask again.
+
+### 4. Your decision, in your words
+
+Complete it without copying a generated text. If a line stays empty, that is your next question.
+
+> **My problem is** ... **and it matters to** ...
+> **Today it is solved with** ... **and what fails is** ...
+> **I would use a QPU only if** ...
+> **I would stop if** ...
+> **What I still do not know is** ... **and I will find out by** ...
+> **The AI helped me with** ... **and I corrected or rejected** ...
+
+""")
 md(r"""
 <a id="wrap-up"></a>
 

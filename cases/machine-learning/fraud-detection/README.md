@@ -3,7 +3,7 @@
 > Score card transactions for fraud with a quantum kernel (QSVM), and decide, for today's devices,
 > early fault tolerance and full fault tolerance, whether the QPU is worth booking.
 
-**Status:** last tested 2026-12-22. `pipeline.ipynb`: 60 cells, 0 errors, 3 to 12 min on a
+**Status:** last tested 2026-12-23. `pipeline.ipynb`: 61 cells, 0 errors, 3 to 12 min on a
 laptop, depending on its load. Everything quantum is simulated or estimated; nothing ran on hardware.
 
 ## Two questions, two answers
@@ -295,6 +295,12 @@ horizon.
   at the ideal value.
 - **Latency budget** of 100 ms per transaction is an order-of-magnitude assumption.
 
+## Learn by questioning it
+
+Each chapter of the notebook opens with a question about the reader's own problem. The section "Question this demo"
+has open questions and criteria, with no answer key. An AI assistant can help with the general part; the concrete
+part (data, costs, limits, decision) belongs to the reader.
+
 ## Data license and citation
 
 Contains information from [Credit Card Fraud Detection](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) (Machine Learning Group, ULB), which is made
@@ -337,6 +343,6 @@ The data (about 150 MB) is downloaded by `kagglehub` (dataset `mlg-ulb/creditcar
 account may be needed). To reuse an existing download, set `KAGGLEHUB_CACHE` to its cache folder
 before running; otherwise it goes to `data/kagglehub/` here, which git ignores. Never commit the data.
 
-Pinned versions (last tested 2026-12-22): python 3.11, numpy 2.4.6, pandas 3.1.2,
+Pinned versions (last tested 2026-12-23): python 3.11, numpy 2.4.6, pandas 3.1.2,
 scikit-learn 1.9.1, xgboost 3.2.0, pennylane 0.45.1, pytket 2.18.6, mitiq 1.1.0, cirq-core 1.6.1,
 stim 1.16.0, pymatching 2.4.0, qdk 1.35.0.

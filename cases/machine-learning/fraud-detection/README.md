@@ -3,7 +3,7 @@
 > Score card transactions for fraud with a quantum kernel (QSVM), and decide, for today's devices,
 > early fault tolerance and full fault tolerance, whether the QPU is worth booking.
 
-**Status:** last tested 2026-12-22. `pipeline.ipynb`: 58 cells, 0 errors, 4 to 12 min on a
+**Status:** last tested 2026-12-22. `pipeline.ipynb`: 60 cells, 0 errors, 3 to 12 min on a
 laptop, depending on its load. Everything quantum is simulated or estimated; nothing ran on hardware.
 
 ## Two questions, two answers
@@ -137,7 +137,7 @@ shares from different rows must not be added. Computed by `resources.py`.
 | Compiled circuit | 155 gates, depth 77 | RZ 54%, SX 34%, CZ 13% | counted |
 | QPU time per transaction | 19.9 ms | gate layers 70%, readout and reset 30% | estimated, no queue |
 | Error of the measured values, each source alone | mean squared | CZ 63%, finite shots 25%, readout 11%, one-qubit gates 0.1% | simulated |
-| Compute time per incoming transaction | second stage on 1% of traffic | quantum 61%, XGBoost 38%, SVM 0.9% | QPU estimated, CPU measured |
+| Compute time per incoming transaction | second stage on 1% of traffic | quantum 65%, XGBoost 35%, SVM 0.3% | QPU estimated, CPU measured |
 | Physical qubits, early / full fault tolerance | 147,000 / 40,000 | T-state factories 99% / 98%, algorithm 1% / 2% | estimated |
 
 CZ gates are 13% of the compiled gates but the largest source of error, so they are the first thing to reduce. Every
@@ -151,8 +151,8 @@ QPU. Batch: the whole test period, 85,442 transactions, of which 907 reach the q
 
 | Quantum step runs on | Time of the quantum step | Whole workflow | CPU | GPU | QPU | Source |
 |---|---|---|---|---|---|---|
-| CPU | 2.8 ms | 27 ms | 100% | 0% | 0% | measured |
-| GPU | 1.5 ms | 26 ms | 94.1% | 5.9% | 0% | measured |
+| CPU | 2.8 ms | 17 ms | 100% | 0% | 0% | measured |
+| GPU | 1.5 ms | 15 ms | 90.2% | 9.8% | 0% | measured |
 | QPU | 18 s | 18 s | 0.1% | 0% | 99.9% | QPU estimated, no queue |
 
 ![Time of the quantum step and share of each processor](figures/processors.png)
@@ -162,6 +162,37 @@ circuit 1,000 times. The GPU (Apple M1) is about 2 times faster than the CPU for
 transaction (0.65 ms against 0.10 ms). Simulating all $2^k$ amplitudes doubles in cost with each qubit; this
 circuit avoids that, because each output depends on at most 5 qubits. Measured times change with the machine and
 its load. XGBoost was not tested on the GPU.
+
+### Where, and from what point, would a QPU make sense?
+
+**Where:** in the second stage, on the few doubtful cases and in batches. Scoring every transaction would take
+about 28 minutes of QPU time; the 907 doubtful ones take 18 s.
+
+**From what point:** when all four conditions hold at once.
+
+| Condition | This case today |
+|---|---|
+| 1. The circuit cannot be simulated at a reasonable cost | No: 6 qubits, and each output depends on 5 |
+| 2. The result beats the best classical option | No: a tie |
+| 3. Noise does not erase the gain | Tolerated in simulation, but there is no gain to keep |
+| 4. The total time, queue included, fits the problem | Compute time fits (20 ms); the queue is not measured |
+
+To find that point we also timed a **dense** circuit (all pairs), where every output depends on all qubits:
+
+| Qubits | CPU | GPU | QPU (estimated) | CZ | Runs with no CZ error |
+|---|---|---|---|---|---|
+| 6 | 0.003 ms | 0.002 ms | 71 ms | 147 | 31% |
+| 12 | 0.31 ms | 0.14 ms | 291 ms | 777 | 0.2% |
+| 20 | 100 ms | 58 ms | 608 ms | 2,290 | 0.000001% |
+
+![Time per transaction and chance of a run without CZ errors](figures/crossover.png)
+
+- **Time:** the QPU would become faster at about 23 to 24 qubits. This is extrapolated from 20, ignores noise, and
+  is for one laptop (Apple M1); a larger GPU moves it up.
+- **Noise comes first:** with the assumed 0.8% error per CZ, half of the runs are free of CZ errors only up to 86 CZ.
+  A dense 50-qubit circuit needs at least 4,900 CZ, so an error near 0.014% per CZ, about 57 times lower.
+- A run with an error is not always useless, and mitigation helps at the price of more shots. Read this as a
+  warning, not a hard limit.
 
 ### Do more qubits help?
 
@@ -283,6 +314,7 @@ on the dataset page.
   and fidelity kernel, QSVM, pytket circuits and routing, noise model, Mitiq bridge, Stim memory
   experiment, Resource Estimator wrapper, timing model, figures).
 - `processors.py`: the quantum step on a CPU and a GPU (needs `mlx`); `processors.json`: its results.
+- `crossover.json`: times of the dense circuit up to 20 qubits (`python processors.py crossover crossover.json`).
 - `resources.py`: composition and share of each resource of the selected variant.
 - `variants.py`: the 8 variants, the pre-set rules and the pilot circuits. `variants.json`: its results.
   `more_qubits.json`: the follow-up with 8, 10 and 12 qubits.

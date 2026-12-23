@@ -112,3 +112,53 @@ def processors_figure(step, flows, path):
         ax.spines[["top", "right", "left"]].set_visible(False); ax.spines["bottom"].set_color("#cccccc")
         ax.tick_params(length=0, labelcolor=soft); ax.tick_params(axis="y", labelcolor=ink)
     fig.savefig(path, dpi=150, bbox_inches="tight"); plt.close(fig)
+
+
+def crossover(rows, ks_max=40):
+    """Simulation (measured rows) against a QPU (estimated) for the all-pairs circuit, and where the times cross.
+    Beyond the largest measured size, simulation grows as k 2^k and the QPU time as a power of k."""
+    out = []
+    for r in rows:
+        k, d = r["k"], dict(k=r["k"], cpu_s=r["cpu_s"], gpu_s=r["gpu_s"])
+        x = 0.1 * np.random.default_rng(0).normal(size=k)
+        for pairs in ("all", "line"):
+            s = pl.tk_stats(pl.tk_compile(VR.circuit(x, None, k, 2, pairs), pl.line_map(k)))
+            d.update({f"cz_{pairs}": s["2q"], f"qpu_{pairs}_s": 3 * VR.SHOTS * pl.shot_time_s(s["depth"]),
+                      f"clean_{pairs}": (1 - VR.P2) ** s["2q"]})
+        out.append(d)
+    K, last = np.arange(out[-1]["k"], ks_max), out[-1]
+    a, b = np.polyfit(np.log([d["k"] for d in out[-3:]]), np.log([d["qpu_all_s"] for d in out[-3:]]), 1)
+    qpu, cross = np.exp(b) * K ** a, {}
+    for p in ("cpu_s", "gpu_s"):
+        sim = last[p] * (K / last["k"]) * 2.0 ** (K - last["k"])
+        cross[p[:3].upper()] = int(K[np.argmax(sim > qpu)])
+    return out, cross
+
+
+def crossover_figure(rows, path):
+    """Left: time per transaction, dense circuit. Right: chance that a run has no CZ error, dense and line."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import PercentFormatter
+    ink, soft = "#191919", "#666666"
+    k = [r["k"] for r in rows]
+    fig, (a, b) = plt.subplots(1, 2, figsize=(12, 4.3), facecolor="white", gridspec_kw={"wspace": 0.3})
+    for key, name, c, dy in (("cpu_s", "CPU, simulated (measured)", "#257de0", 7), ("gpu_s", "GPU, simulated (measured)", "#f47230", -9),
+                             ("qpu_all_s", "QPU (estimated, no queue)", "#00b894", 0)):
+        a.plot(k, [r[key] for r in rows], "o-", ms=8, lw=2, color=c, label=name)
+        a.annotate(name[:3], (k[-1], rows[-1][key]), xytext=(9, dy), textcoords="offset points", va="center", color=ink)
+    a.set_yscale("log"); a.legend(frameon=False, fontsize=9.5, loc="lower right")
+    a.set_title("Seconds per transaction, dense circuit", loc="left", color=ink, fontsize=12, pad=12)
+    for key, name, ls in (("clean_line", "line (selected design)", "o-"), ("clean_all", "dense (all pairs)", "o--")):
+        b.plot(k, [r[key] for r in rows], ls, ms=8, lw=2, color="#00b894", label=name)
+    b.annotate("line, selected design", (k[3], rows[3]["clean_line"]), xytext=(0, 12), textcoords="offset points", color=ink)
+    b.annotate("dense, all pairs", (k[2], rows[2]["clean_all"]), xytext=(4, 12), textcoords="offset points", color=ink)
+    b.set_ylim(-0.03, 1); b.yaxis.set_major_formatter(PercentFormatter(1.0))
+    b.set_title("Chance that a run has no CZ error (0.8% per CZ)", loc="left", color=ink, fontsize=12, pad=12)
+    for ax in (a, b):
+        ax.set_xlabel("qubits", color=soft); ax.set_xticks(k); ax.set_xlim(5, 21.6)
+        ax.grid(axis="y", color="#e6e6e6", lw=0.8); ax.set_axisbelow(True); ax.minorticks_off()
+        ax.spines[["top", "right", "left"]].set_visible(False); ax.spines["bottom"].set_color("#cccccc")
+        ax.tick_params(length=0, labelcolor=soft)
+    fig.savefig(path, dpi=150, bbox_inches="tight"); plt.close(fig)

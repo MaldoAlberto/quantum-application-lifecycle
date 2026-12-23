@@ -953,6 +953,41 @@ No size passes the quality check. More qubits do not make this circuit hard eith
 each measured value depends on at most 5 qubits, so a CPU can compute it for any $k$. A harder circuit needs more
 depth or connections as well, which adds noise.
 
+**Where, and from what point, would a QPU make sense?**
+
+*Where in the workflow:* in the second stage, on the few doubtful cases and in batches.
+
+*From what point:* when all four conditions hold at once: (1) the circuit cannot be simulated at a reasonable cost,
+(2) the result beats the best classical option, (3) noise does not erase the gain, (4) the total time, queue
+included, fits the problem.
+
+The next cell looks at (1) and (3) with a **dense** circuit (all pairs), where every output depends on all qubits.
+The simulation times are measured up to 20 qubits (`crossover.json`).
+""")
+code(r"""
+CX, CROSS = RS.crossover(json.load(open("crossover.json"))["rows"])
+print("dense circuit (all pairs, 2 repeats), per transaction")
+for r in CX:
+    print(f"  k = {r['k']:2d}: CPU {r['cpu_s'] * 1e3:8.3g} ms, GPU {r['gpu_s'] * 1e3:8.3g} ms, QPU {r['qpu_all_s'] * 1e3:4.0f} ms, "
+          f"{r['cz_all']:5,} CZ, runs with no CZ error {100 * r['clean_all']:.2g}%")
+print(f"the QPU would become faster at about {CROSS['CPU']} qubits (CPU) and {CROSS['GPU']} qubits (GPU): extrapolated, noise ignored")
+CZ_HALF = int(np.log(0.5) / np.log(1 - VR.P2))
+CZ_50 = 2 * 2 * (50 * 49 // 2)          # 50 qubits, all pairs, 2 repeats, 2 CZ per ZZ, no routing
+print(f"CZ gates for 50% of runs with no error: today {CZ_HALF}; a dense 50-qubit circuit needs at least {CZ_50:,}, "
+      f"so a CZ error near {np.log(2) / CZ_50:.1e} (now {VR.P2})")
+print(f"QPU time if it scored everything: {len(te) * CAND['t_tx'] / 60:.0f} min; only the {N_BAND} doubtful cases: {STEP['QPU']:.0f} s")
+RS.crossover_figure(CX, "figures/crossover.png")
+display(Image("figures/crossover.png", width=860))
+""")
+md(r"""
+Two limits pull in opposite directions. A circuit that is hard to simulate needs many qubits **and** many gates,
+and with today's assumed error rate those gates leave almost no clean run. The line circuit survives the noise, but
+it is easy to simulate. A QPU makes sense when hardware can run the first kind, and only if the result also improves.
+
+A run with an error is not always useless, and mitigation helps at the price of more shots, so read the right panel
+as a warning, not a hard limit. The crossing point depends on the machine: a larger GPU moves it up. As a general
+reference, not a result of this case, exact simulation needs about 9 GB at 30 qubits and 9 PB at 50 (complex64).
+
 <a id="sec-8-4"></a>
 
 ### 8.4 The pipeline in one figure, and verdict.json

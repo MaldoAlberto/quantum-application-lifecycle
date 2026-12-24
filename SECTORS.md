@@ -83,6 +83,7 @@ You do not need to know quantum computing to bring a problem.
 - **Propose a problem** from your sector: [open a proposal](https://github.com/MaldoAlberto/quantum-application-lifecycle/issues/new?template=propose-a-problem.yml).
 - **Challenge or repeat a result**, for example with a stronger classical method: [open a review](https://github.com/MaldoAlberto/quantum-application-lifecycle/issues/new?template=challenge-a-result.yml).
 - **Build a demo:** follow [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Help write the open paper:** see [OPEN_PAPER.md](OPEN_PAPER.md).
 
 An AI assistant can help with the general part. The concrete part, such as your data, your costs and your limits, has
 to come from you.

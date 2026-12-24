@@ -10,6 +10,7 @@ The repository grows one application at a time. A case is a directory
 
 1. Copy `templates/case-template/` to `cases/<domain>/<case>/` (for example
    `cases/chemistry/h2-ground-state/`). Use lowercase names with hyphens.
+   Publish the decision rule in `RULE.md` before the runs that decide the verdict: see [OPEN_PAPER.md](OPEN_PAPER.md#the-rule-goes-first).
 2. Fill the 8 layers in a notebook, following the checklist in the template README. One tool, one
    job and one number per layer.
 3. Write the case README from the template: problem, layer table, verdict table, assumptions,

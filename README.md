@@ -24,6 +24,8 @@ For the proposed formal contracts, evidence requirements and decision evaluator,
 See the [controlled synthetic decision-policy benchmark](benchmarks/decision-policy/README.md)
 for the risk/abstention trade-off (not a real-world validation).
 
+**Want to take part?** Bring a problem, repeat a result or help write the [open paper](OPEN_PAPER.md).
+
 ## The lifecycle: 4 phases, 8 layers
 
 | Phase | Layers | Question it answers |

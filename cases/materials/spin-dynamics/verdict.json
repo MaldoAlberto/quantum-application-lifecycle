@@ -1,0 +1,157 @@
+{
+  "case_id": "materials/spin-dynamics",
+  "domain": "materials",
+  "title": "Magnetization of a 2D Ising magnet after a transverse field is switched on",
+  "last_tested": "2026-12-23",
+  "versions": {
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "pytket": "2.18.6",
+    "stim": "1.16.0",
+    "pymatching": "2.4.0",
+    "qdk": "1.35.0"
+  },
+  "instance": {
+    "description": "Open 4x4 and 4x5 lattices, fields 1, 2 and 3.04, times 0.5, 1.0 and 1.5 (18 instances); model magnet, not a specific compound",
+    "size": 20,
+    "qubits": 20,
+    "data": "synthetic"
+  },
+  "layers": [
+    {
+      "id": 1,
+      "name": "Formulation",
+      "phase": "pre-qpu",
+      "tool": "NumPy",
+      "runs_on": "CPU",
+      "metric": "neighbour pairs, 4x5 lattice",
+      "value": 31,
+      "unit": "pairs"
+    },
+    {
+      "id": 2,
+      "name": "Classical baseline",
+      "phase": "pre-qpu",
+      "tool": "state vector, matrix product state, sparse Pauli dynamics",
+      "runs_on": "CPU",
+      "metric": "median time of the fastest method within the tolerance, 20 spins",
+      "value": 0.0429,
+      "unit": "seconds"
+    },
+    {
+      "id": 3,
+      "name": "Algorithm (ideal simulation)",
+      "phase": "pre-qpu",
+      "tool": "second-order Trotter, state vector",
+      "runs_on": "CPU",
+      "metric": "noise-free error, worst of 18 instances",
+      "value": 0.0146,
+      "unit": "magnetization"
+    },
+    {
+      "id": 4,
+      "name": "Compilation",
+      "phase": "pre-qpu",
+      "tool": "pytket",
+      "runs_on": "CPU",
+      "metric": "CZ, largest circuit",
+      "value": 930,
+      "unit": "CZ"
+    },
+    {
+      "id": 5,
+      "name": "Execution + error mitigation",
+      "phase": "qpu",
+      "tool": "sparse Pauli noise model + zero-noise extrapolation",
+      "runs_on": "QPU shots + CPU",
+      "metric": "instances within the tolerance after mitigation, 20 spins",
+      "value": 2,
+      "unit": "of 9"
+    },
+    {
+      "id": 6,
+      "name": "Error correction + decoding",
+      "phase": "qpu",
+      "tool": "Stim + PyMatching",
+      "runs_on": "QPU + decoder",
+      "metric": "surface-code Lambda at p = 1e-3",
+      "value": 12.19,
+      "unit": "Lambda"
+    },
+    {
+      "id": 7,
+      "name": "Fault-tolerant resource estimate",
+      "phase": "estimation-decision",
+      "tool": "Microsoft Resource Estimator (qubit_gate_ns_e4, 0.1% budget)",
+      "runs_on": "CPU",
+      "metric": "shortest time of the 18 instances",
+      "value": 3.24,
+      "unit": "seconds"
+    },
+    {
+      "id": 8,
+      "name": "Decision",
+      "phase": "estimation-decision",
+      "tool": "go / no-go rule",
+      "runs_on": "CPU",
+      "metric": "all checks pass on any horizon",
+      "value": false,
+      "unit": "boolean"
+    }
+  ],
+  "horizons": [
+    {
+      "horizon": "today",
+      "decides_it": "accuracy and speed in at least 8 of 9 instances per lattice, then hardness for classical methods",
+      "tools": "spins.py, experiment.py, pytket",
+      "verdict": "NO-GO",
+      "checks": {
+        "accuracy": false,
+        "speed": false,
+        "hard_to_simulate": false
+      },
+      "would_flip_if": "at least 8 of 9 instances per lattice are within 0.03 and faster than classical at the same time (now 0 and 0); a full GO also needs a size that classical methods cannot do"
+    },
+    {
+      "horizon": "near-future",
+      "decides_it": "accuracy and speed in at least 8 of 9 instances per lattice, then hardness for classical methods",
+      "tools": "Stim, Resource Estimator (e3, 10%)",
+      "verdict": "NO-GO",
+      "checks": {
+        "accuracy": false,
+        "speed": false,
+        "hard_to_simulate": false
+      },
+      "would_flip_if": "the 10% failure budget drops well below the tolerance, and the runs take less time than classical methods (now 3.9 s or more, against 0.64 s or less), at a size that classical methods cannot do"
+    },
+    {
+      "horizon": "later",
+      "decides_it": "accuracy and speed in at least 8 of 9 instances per lattice, then hardness for classical methods",
+      "tools": "Resource Estimator (e4, 0.1%)",
+      "verdict": "NO-GO",
+      "checks": {
+        "accuracy": false,
+        "speed": false,
+        "hard_to_simulate": false
+      },
+      "would_flip_if": "more shots or steps bring the total error within the tolerance, and the runs take less time than classical methods (now 3.2 s or more, against 0.64 s or less), at a size that classical methods cannot do"
+    }
+  ],
+  "assumptions": [
+    "Noise model stated, not calibrated: depolarizing 8e-3 on each qubit after each CZ; readout error assumed corrected at no cost; no idle or coherent errors",
+    "Noisy values come from sparse Pauli dynamics with truncation; the two finest cuts differ by up to 0.012",
+    "The number of steps and the classical settings are chosen with the exact reference; a real user does not have it",
+    "QPU time = shots x (23 layers x 60 ns per step + 2 us) at 1x and 3x noise; one copy of the circuit, no queue",
+    "Classical times measured on one laptop with Python code; optimized code would be faster",
+    "Fault-tolerant horizons add the noise-free error, three standard errors of shot noise and the failure budget, on the same small lattices"
+  ],
+  "extrapolated": [
+    "Error sweep (0.4% and 0.2%) is exploratory; at 0.2% the simulation uncertainty is larger than the tolerance",
+    "Lattices of 36 and 64 spins have no exact reference; only the agreement between two approximate methods is reported"
+  ],
+  "references": [
+    "arXiv:2603.15608",
+    "arXiv:2511.19340",
+    "arXiv:2409.03097"
+  ]
+}

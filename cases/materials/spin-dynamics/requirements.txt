@@ -1,0 +1,10 @@
+numpy>=2.0
+scipy
+matplotlib
+pytket==2.18.6
+stim==1.16.0
+pymatching==2.4.0
+qdk==1.35.0
+nbformat
+nbclient
+ipykernel

@@ -68,7 +68,37 @@ def fraud_detection():
                         "**Evidence:** a hardware run with the queue included, and more validation frauds (now 24 in the second stage)."])
 
 
-CASES = [fraud_detection, asset_split]
+def spin_dynamics():
+    data = load("cases/materials/spin-dynamics/results.json")
+    small, big = data["summary"]
+    n, tol = big["instances"], 0.03
+    within = {p: sum(abs(o["zne"] - o["ref"]) <= tol for o in data["sweep"] if o["p"] == p) for p in (8e-3, 4e-3)}
+    ideal = max(abs(o["ideal"] - o["ref"]) for o in data["rows"])
+    assert within[8e-3] == big["within"] and ideal < tol
+    cz = sorted({f["cz"] for f in data["frontier"] if f["L"] == 8})
+    t = [o["qpu_s"] for o in data["rows"]], [o["classical_s"] for o in data["rows"]]
+    return dict(case="materials/spin-dynamics", tested="Trotter circuit with error mitigation, 20 spins",
+                metric=f"share of instances within {tol} of the exact value", quantum=big["within"] / n, control=1.0,
+                control_name="fastest of three methods", margin=big["within"] / n - 1.0, wins=big["both"], of=n, needed=8,
+                noise=f"fail (within {tol} in {big['within']} of {n}, needs 8)",
+                latency=f"fail (faster than classical in {big['faster']} of {n}, needs 8)", hard="no (20 qubits)",
+                sector="Materials", problem="Follow a magnet after a field is switched on", blocker="Noise",
+                closer=[f"The algorithm works without noise: the error is at most {ideal:.3f}, and the tolerance is {tol}.",
+                        "The magnet has the same shape as a grid of qubits, so the circuit needs no SWAP gates.",
+                        f"In simulation, half of the assumed error raises the instances within the tolerance from {within[8e-3]} "
+                        f"to {within[4e-3]} of {n}."],
+                not_enough=[f"Error mitigation alone: {small['within']} of 9 instances at 16 spins and {big['within']} of 9 at 20 spins.",
+                            f"Less noise alone: at these sizes a laptop needs {min(t[1]):.3f} to {max(t[1]):.2f} s, and the QPU an "
+                            f"estimated {min(t[0]):.2f} to {max(t[0]):.2f} s."],
+                still_needs=["**Noise:** at least 8 of 9 instances within the tolerance, at 16 and 20 spins, first in simulation "
+                             "and then on hardware.",
+                             "**Hard to simulate:** a larger lattice where strong classical methods stop agreeing, checked with "
+                             "better methods than ours.",
+                             f"**Both at once:** 64 spins need {cz[0]:,} to {cz[-1]:,} CZ gates, so they need even less noise.",
+                             "**Data:** the parameters of a real material; today it is a model magnet."])
+
+
+CASES = [fraud_detection, asset_split, spin_dynamics]
 
 
 def render():
@@ -128,6 +158,9 @@ def against(ref):
     good = True
     for f in CASES:
         path = f"cases/{f()['case']}/verdict.json"
+        if not subprocess.check_output(["git", "-C", str(ROOT), "ls-tree", "--name-only", ref, "--", path]):
+            print(f"{path}: new case, not in {ref}; nothing to compare")
+            continue
         old = json.loads(subprocess.check_output(["git", "-C", str(ROOT), "show", f"{ref}:{path}"]))
         checks = compare(load(path), old)
         print(f"{path}: {sum(ok for _, ok in checks)} of {len(checks)} checks agree with {ref}")

@@ -60,6 +60,7 @@ each layer would run in a real hybrid deployment.
 | Domain | Case | Qubits | Today (NISQ) | Near future (early FT) | Later (full FT) | Last tested |
 |--------|------|--------|--------------|------------------------|-----------------|-------------|
 | machine-learning | [fraud-detection](cases/machine-learning/fraud-detection/) | 6 | NO-GO | NO-GO | NO-GO | 2026-12-23 |
+| materials | [spin-dynamics](cases/materials/spin-dynamics/) | 20 | NO-GO | NO-GO | NO-GO | 2026-12-23 |
 | optimization | [asset-split](cases/optimization/asset-split/) | 8 | NO-GO | NO-GO | NO-GO | 2026-12-18 |
 <!-- CASES:END -->
 

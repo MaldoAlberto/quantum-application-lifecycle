@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+Added
+- Case 1: a hybrid test (QAOA as a start for local search, against random and Goemans-Williamson starts) with a rule
+  fixed before the run, and separate answers to "does it work" and "is a QPU worth it". The verdict stays NO-GO.
+- Tests for that experiment (`tests/test_asset_split_warm_start.py`).
+
 ## 0.2.0 (2026-12-23)
 
 Added

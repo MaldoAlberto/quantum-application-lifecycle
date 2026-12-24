@@ -139,6 +139,7 @@ md(r"""
   - [8.4 When to use the QPU](#sec-8-4)
   - [8.5 Verdict per hardware horizon: today, near future, later](#sec-8-5)
   - [8.6 The pipeline in one figure](#sec-8-6)
+  - [8.7 Could a hybrid reach a partial GO?](#sec-8-7)
 - [Wrap-up](#wrap-up)
 - [What to try next](#what-to-try-next)
 - [References](#references)
@@ -1637,6 +1638,42 @@ instance.
 </div>
 """)
 md(r"""
+<a id="sec-8-7"></a>
+
+### 8.7 Could a hybrid reach a partial GO?
+
+At $N=8$ local search is already optimal, so QAOA can only tie. From $N=12$ one local search often misses the optimum,
+which leaves room to help. Here QAOA ($p = 1, 2$) proposes the **starting split** and local search finishes it.
+
+The controls are random starts and **Goemans-Williamson** starts (GW: a classical relaxation, then a random cut). The
+rule was fixed before the run and is in the header of `warm_start.py`: PARTIAL-GO needs QAOA with noise to beat both
+controls in at least 8 of 10 instances, at $N=12$ and $N=16$. The run takes about 2 minutes; this cell reads its results.
+""")
+code(r"""
+import json
+import warm_start as WS
+WARM = json.load(open("warm_start.json"))
+print("probability that one start + local search reaches the optimum (mean of 10 instances)")
+print(f"{'N':>3} {'random':>8} {'QAOA ideal':>11} {'QAOA noisy':>11} {'GW':>7}   noisy QAOA wins vs random, vs GW")
+for d in WARM["summary"]:
+    print(f"{d['N']:>3} {d['random']:>8.3f} {d['qaoa_ideal']:>11.3f} {d['qaoa_noisy']:>11.3f} {d['gw']:>7.3f}   {d['vs_random'][1]}/10, {d['vs_gw'][1]}/10")
+print("verdict of the hybrid, from the pre-set rule:", WS.verdict(WS.summary(WARM["rows"])))
+""")
+md(r"""
+**Reading the output.** The hybrid stays at NO-GO. QAOA at this depth is about as good as a random start, even without
+noise, so better hardware alone would not change it. There is room to improve, but a classical method uses it better.
+Not tested: $p > 2$, more than 16 assets, and the time each kind of start takes.
+
+**Two questions, two answers**
+
+| Question | Compared with | Answer today |
+|---|---|---|
+| **1. Does the quantum component work?** | a random split, its own ideal version | **Yes, in simulation.** At 8 assets the ratio is 0.887 ideal, 0.769 with noise and 0.829 after mitigation; a random split gives 0.683. Not tested on hardware |
+| **2. Is it worth using a QPU?** | the best classical alternative | **No (NO-GO).** Local search already reaches 1.000 at 8 assets, and QAOA as a helper of local search does no better than random starts |
+
+Question 1 describes results that were already known; it is not a pre-set test. `verdict.json` answers question 2.
+""")
+md(r"""
 ### Chapter 8 summary
 
 - **Table:** every layer's number side by side; the classical baseline is optimal and fastest.
@@ -1644,6 +1681,7 @@ md(r"""
   the quality, cost and fault-tolerant time checks pass.
 - **This instance:** all three checks fail: **NO-GO, keep it on the CPU.**
 - **Scale curve:** NISQ costs explode from $N\approx12$; no crossover with local search up to $N=100$.
+- **Hybrid:** QAOA as a start for local search does no better than random starts up to $N=16$: still NO-GO.
 - **Per horizon:** NO-GO today (NISQ), NO-GO in the near future (early FT), NO-GO later (full FT)
   for this instance; each row of Section 8.5 names the number that would have to move.
 """)

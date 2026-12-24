@@ -3,7 +3,16 @@
 > Split 8 assets into two baskets so that correlated assets land in different baskets, and decide
 > whether a QPU is worth it today, in the near future, or later.
 
-**Status:** last tested 2026-12-18. `pipeline.ipynb`: 71 cells, 0 errors, about 2 min (131 s) on a Linux CPU (Python 3.13); validated end to end in Google Colab (Python 3.13): 0 errors, about 5 min (313 s); the stored outputs are from that Colab run.
+**Status:** last tested 2026-12-18. `pipeline.ipynb`: 74 cells, 0 errors, about 2 min (131 s) on a Linux CPU (Python 3.13); validated end to end in Google Colab (Python 3.13): 0 errors, about 5 min (313 s); the stored outputs are from that Colab run, except Section 8.7, added on 2026-12-23 and run separately on a laptop.
+
+## Two questions, two answers
+
+| Question | Compared with | Answer today |
+|---|---|---|
+| **1. Does the quantum component work?** | a random split, its own ideal version | **Yes, in simulation.** At 8 assets the ratio is 0.887 ideal, 0.769 with noise and 0.829 after mitigation; a random split gives 0.683. Not tested on hardware |
+| **2. Is it worth using a QPU?** | the best classical alternative | **No (NO-GO).** Local search already reaches 1.000 at 8 assets, and QAOA as a helper of local search does no better than random starts |
+
+Question 1 describes results that were already known; it is not a pre-set test. `verdict.json` answers question 2.
 
 ![The 8-layer pipeline for this case](figures/pipeline.png)
 
@@ -50,6 +59,22 @@ PennyLane-only path vs the multi-tool path, same instance:
 | **Later (full FT)** | FTQC cost, and the scale curve against local search | Resource Estimator (e4, 0.1%), scale curve | **NO-GO.** 27,250 physical qubits and about 41 ms vs under 0.1 ms; fault-tolerant time exceeds local search at every N up to 100 | A crossover with local search in the scale curve, with solution quality shown at that size (not modelled here for N > 8) |
 
 The verdict applies to this instance (8 assets), not to portfolio optimization in general.
+
+### Could a hybrid reach a partial GO?
+
+QAOA (p = 1, 2) proposes the starting split and local search finishes it. The table gives the probability that **one**
+start reaches the optimum, as a mean of 10 instances. The rule was fixed before the run (`warm_start.py`): beat both
+controls in at least 8 of 10 instances, at 12 and at 16 assets.
+
+| Assets | Random start | QAOA, ideal | QAOA, noisy | Goemans-Williamson start | Noisy QAOA wins vs random | vs Goemans-Williamson |
+|---|---|---|---|---|---|---|
+| 8 | 0.323 | 0.343 | 0.328 | 0.524 | 6/10 | 1/10 |
+| 12 | 0.057 | 0.057 | 0.057 | 0.351 | 6/10 | 1/10 |
+| 16 | 0.017 | 0.016 | 0.017 | 0.258 | 6/10 | 2/10 |
+
+**Still NO-GO.** QAOA at this depth is about as good as a random start, even without noise, so better hardware alone
+would not change it. For each instance the better of p = 1 and p = 2 counts, which favors QAOA. Not tested: p > 2, more
+than 16 assets, and the time each kind of start takes.
 
 ## Scale curve
 
@@ -139,8 +164,8 @@ From the independent review (2026-12-17):
   devices.
 - **Classical baseline for N > 8.** At N = 8 brute force and local search are both exact. Beyond
   N = 8 the scale curve compares time only, with no solution quality for local search or QAOA. A
-  stronger baseline (Goemans-Williamson SDP, Burer-Monteiro, simulated annealing) with quality data
-  is future work.
+  stronger baseline in the scale curve (Goemans-Williamson SDP, Burer-Monteiro, simulated annealing)
+  is future work; `warm_start.py` compares quality with Goemans-Williamson starts up to N = 16.
 - **Stim noise model.** Uniform circuit-level depolarizing (threshold about 0.7%), not SI1000.
 - **Folding check.** The SX-dagger folding is verified indirectly (monotone folded values, floor
   at the random-split value, Mitiq and PennyLane ZNE agree to 7e-15). A direct unitary check of
@@ -166,6 +191,7 @@ From the independent review (2026-12-17):
   figures).
 - `verdict.json`: machine-readable results (8 layers, 3 horizons), written by the notebook's
   last cell and validated against `../../../schema/verdict.schema.json`.
+- `warm_start.py`: QAOA as a start for local search, with its pre-set rule; `warm_start.json`: its results.
 - `qfin.py`: data model, triangle and random edge removal, QAOA circuits, encoded circuit.
 - `figures/`: `pipeline.png`, `pipeline_es.png`, `scaling.png`, `stim_lambda.png`.
 - `catalyst-demo/`: the companion Catalyst + JAX demo (triangle removal, repetition-code budget).

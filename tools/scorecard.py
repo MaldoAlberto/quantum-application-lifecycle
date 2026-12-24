@@ -1,6 +1,6 @@
 """Two separate questions about every case: how far is it from a GO, and do its numbers reproduce?
 
-python tools/scorecard.py                  write SCORECARD.md from the stored results
+python tools/scorecard.py                  write SCORECARD.md and the demos part of SECTORS.md from the stored results
 python tools/scorecard.py --against HEAD   after re-running notebooks: compare verdict.json with that commit
 
 There is no combined score on purpose: a case can be fully reproducible and still be a NO-GO.
@@ -15,16 +15,30 @@ ROOT = Path(__file__).resolve().parents[1]
 TOLERANCE = 0.10      # relative change allowed in a layer value when a notebook is re-run
 
 
+START, END = "<!-- DEMOS:START -->", "<!-- DEMOS:END -->"
+
+
 def load(path):
     return json.loads((ROOT / path).read_text(encoding="utf-8"))
 
 
 def asset_split():
     d = next(s for s in load("cases/optimization/asset-split/warm_start.json")["summary"] if s["N"] == 16)
+    assert d["qaoa_ideal"] < d["gw"]        # the text below says that noise is not the blocker
     return dict(case="optimization/asset-split", tested="hybrid of Section 8.7, 16 assets",
                 metric="probability that one start reaches the optimum", quantum=d["qaoa_noisy"], control=d["gw"],
                 control_name="Goemans-Williamson start", margin=d["vs_gw"][0], wins=d["vs_gw"][1], of=d["instances"], needed=8,
-                noise="no gain to protect", latency="not measured", hard="no (16 qubits)")
+                noise="no gain to protect", latency="not measured", hard="no (16 qubits)",
+                sector="Finance", problem="Split correlated assets into two baskets", blocker="Quality",
+                closer=[f"Nothing measured so far. Using QAOA as a start for local search gives {d['qaoa_noisy']:.3f}, about the "
+                        f"same as a random start ({d['random']:.3f})."],
+                not_enough=[f"Better hardware: without noise the result is {d['qaoa_ideal']:.3f}, still far below the classical "
+                            f"{d['gw']:.3f}."],
+                still_needs=["**Quality:** starts that beat Goemans-Williamson in at least 8 of 10 instances, at 12 and 16 assets. "
+                        "Not tested: more QAOA layers (p > 2) or other quantum methods.",
+                        "**Hard to simulate:** the same gain at sizes a CPU cannot simulate.",
+                        "**Time:** measured for the whole hybrid, not only for one circuit.",
+                        "**Data:** real returns; today they are synthetic."])
 
 
 def fraud_detection():
@@ -33,13 +47,25 @@ def fraud_detection():
     v = next(s for s in data["summary"] if s["name"] == data["candidate"])
     name = max(("+logreg", "+rbf-svm"), key=lambda k: v["controls"][k])
     margin, wins = v["device"]["gain_wins"][name]
+    first = next(s for s in data["summary"] if s["name"] == "fid-all-r2-k4")
+    more = load(base + "more_qubits.json")["summary"]
+    assert not v["ideal"]["quality"] and not any(s[c]["quality"] for s in more for c in ("ideal", "device"))
     c, word = verdict["horizons"][0]["checks"], lambda ok: "pass" if ok else "fail"
     return dict(case="machine-learning/fraud-detection", tested=f"{v['name']}, second stage after XGBoost",
                 metric="PR-AUC", quantum=v["device"]["pr_auc"], control=v["controls"][name], control_name="XGBoost " + name,
                 margin=margin, wins=wins, of=data["n_subsamples"], needed=7,
                 noise=f"{word(c['noise'])} (drop {v['val_ideal'] - v['val_device']:.3f}, limit 0.02)",
                 latency=f"{word(c['latency'])} ({1e3 * v['t_tx']:.0f} ms estimated, limit 100 ms)",
-                hard="yes" if c["needs_qpu"] else "no (each output depends on 5 qubits)")
+                hard="yes" if c["needs_qpu"] else "no (each output depends on 5 qubits)",
+                sector="Finance", problem="Rank card transactions by fraud risk", blocker="Quality",
+                closer=[f"A new kernel design cut the estimated QPU time per transaction from {first['t_tx']:.1f} s to {v['t_tx']:.2f} s.",
+                        f"A line of {v['k']} qubits needs {v['cz']} CZ gates instead of {first['cz']}, and passes the noise check.",
+                        "Sending only the most suspicious 1% to the quantum step makes the workload small."],
+                not_enough=[f"More qubits: {', '.join(str(s['k']) for s in more)} qubits do not pass the quality check.",
+                            "Less noise: the ideal, noise-free version does not pass it either."],
+                still_needs=[f"**Quality:** beat both classical second stages in at least 7 of 8 subsamples (now {wins} against the strongest).",
+                        "**Hard to simulate:** outputs that depend on more than 30 qubits (now 5), without losing the result to noise.",
+                        "**Evidence:** a hardware run with the queue included, and more validation frauds (now 24 in the second stage)."])
 
 
 CASES = [fraud_detection, asset_split]
@@ -60,11 +86,30 @@ def render():
         line("**Margin**", lambda r: f"**{r['margin']:+.4f}**"),
         line("Wins against that control", lambda r: f"{r['wins']} of {r['of']} (needs {r['needed']})"),
         line("Noise", lambda r: r["noise"]), line("Time", lambda r: r["latency"]),
-        line("Hard to simulate", lambda r: r["hard"]), line("**Verdict**", lambda r: f"**{today[r['case']]}**"), "",
+        line("Hard to simulate", lambda r: r["hard"]), line("**Main blocker**", lambda r: f"**{r['blocker']}**"), line("**Verdict**", lambda r: f"**{today[r['case']]}**"), "",
+        "What has moved each case closer to a GO, and what is still needed: [SECTORS.md](SECTORS.md).", "",
         "A margin above zero is not enough: the wins must also reach the limit that was fixed before each run.", "",
         "**Do the numbers reproduce?** Run a case's `run_pipeline.py`, then `python tools/scorecard.py --against HEAD`. It",
         f"compares the verdicts and the value of every layer ({TOLERANCE:.0%} tolerance). It does not repeat the long experiments",
         "whose results the notebooks read from JSON files, and it says nothing about hardware or other data.", ""])
+
+
+def demos():
+    out = []
+    for r in (f() for f in CASES):
+        verdict = load(f"cases/{r['case']}/verdict.json")["horizons"][0]["verdict"]
+        out += [f"### {r['sector']}: {r['problem']}", "",
+                f"Demo: [{r['case']}](cases/{r['case']}/). Today: **{verdict}**. Main blocker: **{r['blocker'].lower()}**.", ""]
+        for title, key in (("What moved it closer to a GO", "closer"), ("What was tested and is not enough", "not_enough"),
+                           ("What it still needs", "still_needs")):
+            out += [f"**{title}**", ""] + [f"- {x}" for x in r[key]] + [""]
+    return "\n".join(out)
+
+
+def sectors(text):
+    """SECTORS.md with the part between the markers rebuilt; the rest is written by hand."""
+    before, rest = text.split(START)
+    return before + START + "\n" + demos() + END + rest.split(END)[1]
 
 
 def compare(new, old):
@@ -99,4 +144,6 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:
         sys.exit(__doc__)
     (ROOT / "SCORECARD.md").write_text(render(), encoding="utf-8")
-    print("wrote SCORECARD.md")
+    path = ROOT / "SECTORS.md"
+    path.write_text(sectors(path.read_text(encoding="utf-8")), encoding="utf-8")
+    print("wrote SCORECARD.md and SECTORS.md")

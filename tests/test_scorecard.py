@@ -1,6 +1,7 @@
 import copy
 import json
 from pathlib import Path
+import re
 import sys
 import unittest
 
@@ -12,6 +13,23 @@ import scorecard
 class ScorecardTests(unittest.TestCase):
     def test_file_is_up_to_date(self):
         self.assertEqual((ROOT / "SCORECARD.md").read_text(encoding="utf-8"), scorecard.render())
+
+    def test_sectors_file_is_up_to_date(self):
+        text = (ROOT / "SECTORS.md").read_text(encoding="utf-8")
+        self.assertEqual(text, scorecard.sectors(text))
+
+    def test_every_case_says_what_it_needs(self):
+        blockers = {"Quality", "Size", "Simulable", "Noise", "Time and cost", "Data"}
+        for f in scorecard.CASES:
+            r = f()
+            self.assertIn(r["blocker"], blockers)
+            self.assertTrue(r["sector"] and r["closer"] and r["not_enough"] and r["still_needs"])
+
+    def test_issue_forms_linked_from_sectors_exist(self):
+        names = re.findall(r"template=([\w-]+\.yml)", (ROOT / "SECTORS.md").read_text(encoding="utf-8"))
+        self.assertEqual(len(names), 2)
+        for name in names:
+            self.assertTrue((ROOT / ".github" / "ISSUE_TEMPLATE" / name).exists(), name)
 
     def test_every_case_is_listed(self):
         found = {p.parent.relative_to(ROOT / "cases").as_posix() for p in (ROOT / "cases").glob("*/*/verdict.json")}

@@ -22,7 +22,7 @@ jobs:
       - run: diff -u examples/asset-split.decision.json /tmp/asset-split.decision.json
       - run: python tools/build_cases_table.py
       - run: python tools/scorecard.py
-      - run: git diff --exit-code -- README.md SCORECARD.md
+      - run: git diff --exit-code -- README.md SCORECARD.md SECTORS.md
   case-tests:
     runs-on: ubuntu-latest
     steps:

@@ -61,6 +61,8 @@ each layer would run in a real hybrid deployment.
 | optimization | [asset-split](cases/optimization/asset-split/) | 8 | NO-GO | NO-GO | NO-GO | 2026-12-18 |
 <!-- CASES:END -->
 
+**What each sector still needs to reach a GO, and how to propose a problem: [SECTORS.md](SECTORS.md).**
+
 How far each case is from a GO, with its margin against the strongest classical control: [SCORECARD.md](SCORECARD.md).
 
 This table is generated from each case's `verdict.json` by `python tools/build_cases_table.py`;
@@ -111,7 +113,7 @@ templates/case-template/   checklist and skeleton for a new case
 cases/<domain>/<case>/     one directory per application case study (emits verdict.json)
 schema/verdict.schema.json  fixed results format every case writes
 tools/build_cases_table.py  rebuilds the Cases table above from cases/**/verdict.json
-tools/scorecard.py          writes SCORECARD.md; --against HEAD checks that a re-run reproduces the numbers
+tools/scorecard.py          writes SCORECARD.md and SECTORS.md; --against HEAD checks that a re-run reproduces the numbers
 ```
 
 ## How to add a case

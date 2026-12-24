@@ -1,5 +1,7 @@
 # Contributing a case
 
+Not ready to build a case? You can propose a problem from your sector or challenge a result: see [SECTORS.md](SECTORS.md).
+
 The repository grows one application at a time. A case is a directory
 `cases/<domain>/<case>/` that takes one application through the 8 layers of the lifecycle
 (see [LIFECYCLE.md](LIFECYCLE.md)) and ends with a verdict per horizon.
@@ -15,7 +17,8 @@ The repository grows one application at a time. A case is a directory
 4. Make the notebook write `verdict.json` in the case directory (see below), then run
    `python tools/build_cases_table.py` from the repository root. It rebuilds the Cases table in the
    top-level [README.md](README.md); do not edit that table by hand.
-   Add the case to `tools/scorecard.py` and run it to update [SCORECARD.md](SCORECARD.md).
+   Add the case to `tools/scorecard.py` with its sector, main blocker, what moved it closer to a GO and what it
+   still needs. Then run it to update [SCORECARD.md](SCORECARD.md) and [SECTORS.md](SECTORS.md).
 5. Add any new term to [GLOSSARY.md](GLOSSARY.md).
 
 ## Required outputs

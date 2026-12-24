@@ -1,0 +1,70 @@
+name: Propose a problem
+description: Bring a problem from your sector. No quantum knowledge needed.
+title: "[Problem] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. **Do not share confidential, personal or customer data.**
+        An AI assistant can help you write, but the facts about your problem have to be yours. "I do not know yet" is a good answer.
+  - type: input
+    id: sector
+    attributes:
+      label: "Sector"
+      description: "For example energy, health, logistics, finance, materials."
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: "What is the problem, and who has it?"
+      description: "Describe it as you would to a colleague. What decision depends on it?"
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: "How is it solved today, and where does that fail?"
+      description: "Tool or method, size, time, and the part that is not good enough."
+    validations:
+      required: true
+  - type: textarea
+    id: go
+    attributes:
+      label: "What result would make you say GO?"
+      description: "Better than what, by how much, and within what time or cost?"
+    validations:
+      required: true
+  - type: textarea
+    id: stop
+    attributes:
+      label: "What result would make you stop?"
+      description: "A clear NO is as useful as a clear GO."
+    validations:
+      required: false
+  - type: textarea
+    id: data
+    attributes:
+      label: "Is there data we can use publicly?"
+      description: "A link and its license, or how to create realistic synthetic data."
+    validations:
+      required: false
+  - type: textarea
+    id: why_quantum
+    attributes:
+      label: "Why could quantum help here?"
+      description: "Optional. Leave it empty if you do not know; the community can help with this part."
+    validations:
+      required: false
+  - type: dropdown
+    id: role
+    attributes:
+      label: "How would you like to take part?"
+      description: "You can change your mind later."
+      options:
+        - "Answer questions about the problem"
+        - "Review the classical comparison"
+        - "Help build the demo"
+        - "Only propose it"
+    validations:
+      required: true

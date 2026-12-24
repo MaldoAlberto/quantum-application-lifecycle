@@ -1,0 +1,38 @@
+name: Challenge or repeat a result
+description: Show a stronger classical method, a wrong assumption, or a different number when you repeat a case.
+title: "[Review] "
+body:
+  - type: input
+    id: case
+    attributes:
+      label: "Case"
+      description: "For example machine-learning/fraud-detection."
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: "What did you find?"
+      description: "Choose the closest one."
+      options:
+        - "A stronger classical method"
+        - "A wrong or missing assumption"
+        - "A different result when repeating it"
+        - "The same result on another machine"
+        - "Something that moves it closer to a GO"
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: "What is the evidence?"
+      description: "Numbers, code, a reference, or the commit and versions you ran."
+    validations:
+      required: true
+  - type: textarea
+    id: effect
+    attributes:
+      label: "Would it change the verdict or the main blocker?"
+      description: "Explain why, or write that you do not know."
+    validations:
+      required: true

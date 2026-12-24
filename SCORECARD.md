@@ -14,7 +14,10 @@ simulated or estimated. Margins use different metrics, so do not compare them be
 | Noise | pass (drop 0.005, limit 0.02) | no gain to protect |
 | Time | pass (20 ms estimated, limit 100 ms) | not measured |
 | Hard to simulate | no (each output depends on 5 qubits) | no (16 qubits) |
+| **Main blocker** | **Quality** | **Quality** |
 | **Verdict** | **NO-GO** | **NO-GO** |
+
+What has moved each case closer to a GO, and what is still needed: [SECTORS.md](SECTORS.md).
 
 A margin above zero is not enough: the wins must also reach the limit that was fixed before each run.
 

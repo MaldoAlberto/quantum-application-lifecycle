@@ -15,6 +15,7 @@ The repository grows one application at a time. A case is a directory
 4. Make the notebook write `verdict.json` in the case directory (see below), then run
    `python tools/build_cases_table.py` from the repository root. It rebuilds the Cases table in the
    top-level [README.md](README.md); do not edit that table by hand.
+   Add the case to `tools/scorecard.py` and run it to update [SCORECARD.md](SCORECARD.md).
 5. Add any new term to [GLOSSARY.md](GLOSSARY.md).
 
 ## Required outputs

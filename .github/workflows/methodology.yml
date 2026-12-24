@@ -21,7 +21,8 @@ jobs:
       - run: python tools/evaluate_decision.py examples/asset-split.evidence.json --output /tmp/asset-split.decision.json
       - run: diff -u examples/asset-split.decision.json /tmp/asset-split.decision.json
       - run: python tools/build_cases_table.py
-      - run: git diff --exit-code -- README.md
+      - run: python tools/scorecard.py
+      - run: git diff --exit-code -- README.md SCORECARD.md
   case-tests:
     runs-on: ubuntu-latest
     steps:

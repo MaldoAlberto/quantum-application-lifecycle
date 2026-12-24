@@ -1,0 +1,48 @@
+import copy
+import json
+from pathlib import Path
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import scorecard
+
+
+class ScorecardTests(unittest.TestCase):
+    def test_file_is_up_to_date(self):
+        self.assertEqual((ROOT / "SCORECARD.md").read_text(encoding="utf-8"), scorecard.render())
+
+    def test_every_case_is_listed(self):
+        found = {p.parent.relative_to(ROOT / "cases").as_posix() for p in (ROOT / "cases").glob("*/*/verdict.json")}
+        self.assertEqual({f()["case"] for f in scorecard.CASES}, found)
+
+    def test_margin_is_quantum_minus_control(self):
+        for f in scorecard.CASES:
+            r = f()
+            self.assertAlmostEqual(r["margin"], r["quantum"] - r["control"], places=9)
+
+    def test_a_go_is_not_possible_without_the_quality_margin(self):
+        for f in scorecard.CASES:
+            r = f()
+            verdict = scorecard.load(f"cases/{r['case']}/verdict.json")["horizons"][0]["verdict"]
+            if verdict != "NO-GO":
+                self.assertGreater(r["margin"], 0)
+                self.assertGreaterEqual(r["wins"], r["needed"])
+
+    def test_compare_detects_changes(self):
+        old = json.loads((ROOT / "cases/optimization/asset-split/verdict.json").read_text(encoding="utf-8"))
+        failed = lambda new: [n for n, ok in scorecard.compare(new, old) if not ok]
+        self.assertEqual(failed(old), [])
+        i = next(i for i, x in enumerate(old["layers"]) if isinstance(x["value"], float) and x["value"])
+        for factor, expected in ((1.05, 0), (1.5, 1)):
+            new = copy.deepcopy(old)
+            new["layers"][i]["value"] *= factor
+            self.assertEqual(len(failed(new)), expected)
+        new = copy.deepcopy(old)
+        new["horizons"][0]["verdict"] = "GO"
+        self.assertEqual(failed(new), ["verdicts"])
+
+
+if __name__ == "__main__":
+    unittest.main()

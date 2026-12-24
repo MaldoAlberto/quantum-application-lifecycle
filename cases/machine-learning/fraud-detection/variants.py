@@ -8,6 +8,8 @@ python variants.py pilot <directory>            OpenQASM circuits for a hardware
 Rule, fixed on 2026-12-21 before running the variants:
 - Hardware candidate, from validation only: CZ on a line < 125, QPU time per transaction < 0.1 s, and mean
   validation PR-AUC with device noise at most 0.02 below ideal; among those, the highest one with device noise.
+  (The 125 was 1 / P2. It counts one error chance per CZ, but the noise model has two, so one expected error
+  comes after about 62 CZ. The rule is kept as it was fixed; 62 selects the same designs.)
 - Quality check, on test: XGBoost + variant beats XGBoost alone, XGBoost + logistic regression and
   XGBoost + RBF-SVM, each with positive mean gain and in at least 7 of 8 subsamples.
 - PARTIAL-GO: every check passes except "a CPU cannot simulate it". GO: every check passes.
@@ -29,7 +31,7 @@ import numpy as np
 
 import pipeline as pl
 
-P1, P2, RO = 3e-4, 8e-3, 1.5e-2
+P1, P2, RO = 3e-4, 8e-3, 1.5e-2     # P2 acts on each of the two qubits after a CZ
 SHOTS, SEEDS, BAND = 1000, range(8), 0.01
 BWS, CS = (0.1, 0.3, 1.0), (0.1, 1.0, 10.0)
 # name: (kernel, k, repeats, pairs)
@@ -42,6 +44,11 @@ VARIANTS = {
 
 
 MORE_QUBITS = {f"proj-line-r2-k{k}": ("projected", k, 2, "line") for k in (8, 10, 12)}
+
+
+def clean_run(cz):
+    """Chance that none of `cz` gates has an error: each CZ leaves an error on either qubit with probability P2."""
+    return (1 - P2) ** (2 * cz)
 
 
 def cone_size(kernel, k, reps, kind):

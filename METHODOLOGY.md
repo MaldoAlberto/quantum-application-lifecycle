@@ -130,7 +130,7 @@ A NOT_APPLICABLE check must not be required in the contract; document omissions 
 Existing repository conventions remain:
 
 - `cases/<domain>/<case>/pipeline.ipynb` + source/build/run helpers.
-- `verdict.json` and `schema/verdict.schema.json` unchanged in this draft.
+- `verdict.json` and `schema/verdict.schema.json`: this draft does not change them. Since release 0.2.0 the schema also accepts `PARTIAL-GO` and the optional fields `checks`, `variants` and `best_variant`; earlier verdicts stay valid.
 - `tools/build_cases_table.py` remains the existing summary generator.
 
 Proposed optional sidecar: `decision_evidence.json`, validated against `schema/decision-evidence.schema.json`. It carries a protocol ID, frozen case SHA, decision intent, evidence checks (threshold and unit, interval, kind, admissibility, source and rationale) and three horizon scenarios. `tools/evaluate_decision.py` computes auditable statuses and margins. Store raw outputs, calibrated profile, seeds, package locks, artifact hashes, test logs and references beside each case. Maintain separate records for reported, independently reproduced and hardware-validated outcomes. An independent person should be able to reproduce the evidence from a clean environment; distinguish that from running the author's notebook.

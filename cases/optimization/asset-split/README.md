@@ -98,7 +98,7 @@ Related work for the whole method is in the [top-level README](../../../README.m
 - Everything is simulated on a laptop CPU. The "Runs on" column describes a hybrid deployment;
   nothing ran on a QPU or GPU.
 - The noise model is stated rather than taken from a device calibration: depolarizing 3e-4 (1q)
-  and 8e-3 (2q), plus 1.5% readout error. 8e-3 is a pessimistic assumption for current devices.
+  and 8e-3 on each qubit after a two-qubit gate (about 1.6% per gate), plus 1.5% readout error. 8e-3 is a pessimistic assumption for current devices.
   The ZNE values are exact expectation values with no shot noise.
 - Folding fix: the noisy device decomposes `Adjoint(SX)` before the noise model sees it, so folded
   SX-dagger gates would be noiseless. Both ZNE paths write SX-dagger = RZ(pi) SX RZ(pi).

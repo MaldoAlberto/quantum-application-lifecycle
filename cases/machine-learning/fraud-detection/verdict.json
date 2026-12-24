@@ -1,7 +1,7 @@
 {
   "case_id": "machine-learning/fraud-detection",
   "domain": "machine-learning",
-  "title": "Card-fraud scoring with a fidelity quantum kernel (QSVM) on the ULB data set",
+  "title": "Card-fraud scoring with quantum kernels (fidelity and projected) on the ULB data set",
   "last_tested": "2026-12-23",
   "versions": {
     "numpy": "2.4.6",
@@ -82,7 +82,7 @@
       "tool": "Stim + PyMatching",
       "runs_on": "QPU + decoder",
       "metric": "surface-code Lambda at p = 1e-3",
-      "value": 10.87,
+      "value": 10.8,
       "unit": "Lambda"
     },
     {
@@ -199,12 +199,13 @@
   ],
   "best_variant": "proj-line-r2-k6",
   "assumptions": [
+    "QPU times assume one copy of the circuit at a time; parallel copies would divide the time and multiply the qubits",
     "Variants: second stage on the top 1% by XGBoost score; combiner fitted on about 24 validation frauds; all subsamples share one test set",
     "Everything simulated on a laptop CPU; 'runs_on' describes a hybrid deployment",
     "Time-ordered split: train first 56%, validation next 14%, test last 30% of transactions",
     "Quantum side: n_train = 400 with 20% frauds; validation subset = all validation frauds + 5,000 legitimate",
     "Ideal kernel from statevectors (one simulation per sample); on hardware each entry is a separate circuit",
-    "Noise model stated, not calibrated: depolarizing 3e-4 (1q), 8e-3 (2q), 1.5% readout; ZNE values exact (no shot noise)",
+    "Noise model stated, not calibrated: depolarizing 3e-4 (1q), 8e-3 on each qubit after a CZ (about 1.6% per CZ), 1.5% readout; ZNE values exact (no shot noise)",
     "Shots per entry resolve the entry to 10% of the off-diagonal spread; ZNE multiplies shots by 3 x sum(Richardson weights^2)",
     "Physical shot time = depth x 60 ns + 2 us readout/reset; no queue or job overhead",
     "Resource Estimator gets logical counts (rotations, rotation depth), not a compiled program",

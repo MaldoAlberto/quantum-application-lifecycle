@@ -44,7 +44,7 @@ the same full test set.
 | 3 Algorithm (ideal) | PennyLane fidelity kernel + SVC | QSVM IQP-style PR-AUC 0.740 [0.656, 0.811]; 92 support vectors |
 | 4 Compilation | pytket | 92 CZ per kernel entry on a line at k = 4, 541 at k = 8 |
 | 5 Noise + mitigation | Mitiq ZNE + PennyLane `default.mixed` | mean kernel error 0.613 noisy, 0.414 after ZNE (entry spread 0.035); 1,065 shots per entry |
-| 6 Error correction | Stim + PyMatching | Lambda 10.9 at p = 1e-3, 1.32 at p = 8e-3 |
+| 6 Error correction | Stim + PyMatching | Lambda 10.8 at p = 1e-3, 1.32 at p = 8e-3 |
 | 7 FT estimate | Microsoft Resource Estimator | 28,750 physical qubits (e4, 0.1%); about 3 s per transaction |
 | 8 Decision | four checks per horizon on the selected variant | NO-GO on all three horizons |
 
@@ -89,7 +89,8 @@ bandwidth literature cited below.
 | 8 | 541 | 388 | 220 | 991 |
 | 12 | 1,421 | 992 | 524 | 2,357 |
 
-One expected CZ error at p2 = 8e-3 is about 125 CZ: the line is under it only for k <= 4.
+The noise model puts 0.8% on each qubit of a CZ (about 1.6% per CZ), so one error is expected after about 62 CZ: on
+the line, only k = 2 is under it.
 The angle embedding has 0 CZ (a product state, classically easy).
 
 ### Cost per transaction (k = 4, 92 support vectors)
@@ -181,16 +182,18 @@ To find that point we also timed a **dense** circuit (all pairs), where every ou
 
 | Qubits | CPU | GPU | QPU (estimated) | CZ | Runs with no CZ error |
 |---|---|---|---|---|---|
-| 6 | 0.003 ms | 0.002 ms | 71 ms | 147 | 31% |
-| 12 | 0.31 ms | 0.14 ms | 291 ms | 777 | 0.2% |
-| 20 | 100 ms | 58 ms | 608 ms | 2,290 | 0.000001% |
+| 6 | 0.003 ms | 0.002 ms | 71 ms | 147 | 9.4% |
+| 12 | 0.31 ms | 0.14 ms | 291 ms | 777 | 0.00038% |
+| 20 | 100 ms | 58 ms | 608 ms | 2,290 | 1.1e-14% |
 
 ![Time per transaction and chance of a run without CZ errors](figures/crossover.png)
 
 - **Time:** the QPU would become faster at about 23 to 24 qubits. This is extrapolated from 20, ignores noise, and
   is for one laptop (Apple M1); a larger GPU moves it up.
-- **Noise comes first:** with the assumed 0.8% error per CZ, half of the runs are free of CZ errors only up to 86 CZ.
-  A dense 50-qubit circuit needs at least 4,900 CZ, so an error near 0.014% per CZ, about 57 times lower.
+- **Noise comes first:** with the assumed 0.8% on each qubit (about 1.6% per CZ), half of the runs are free of CZ
+  errors only up to 43 CZ. A dense 50-qubit circuit needs at least 4,900 CZ, so an error near 0.014% per CZ, about
+  113 times lower. The first published version counted the error of one qubit only and said 57 times,
+  which was wrong.
 - A run with an error is not always useless, and mitigation helps at the price of more shots. Read this as a
   warning, not a hard limit.
 
@@ -225,6 +228,10 @@ PARTIAL-GO means every check passes except "needs a QPU". It would take a second
 second stages in at least 7 of 8 subsamples. A GO also needs a circuit that a CPU cannot simulate.
 "Needs a QPU" counts the qubits each circuit output depends on (5 here) and asks for more than 30. This is
 necessary, not proof of hardness. The first published version counted all qubits, which is wrong for this circuit.
+
+All times assume one copy of the circuit at a time. With 8 copies in parallel (about 1.2 million physical qubits)
+the near-future horizon would pass the latency check, and with 7 copies (about 280,000) the later one would. The
+verdict would still be NO-GO, because of quality.
 
 ## Why keep estimating after a NO-GO
 
@@ -326,7 +333,8 @@ on the dataset page.
   `more_qubits.json`: the follow-up with 8, 10 and 12 qubits.
 - `verdict.json`: machine-readable results (8 layers, 3 horizons), written by the notebook's last
   cell and validated against `../../../schema/verdict.schema.json`.
-- `figures/`: `pipeline.png`, `pipeline_es.png`, `scaling.png`, `noise_kernel.png`.
+- `figures/`: `pipeline.png`, `pipeline_es.png`, `scaling.png`, `noise_kernel.png`,
+  `processors.png`, `crossover.png`.
 
 ## Run
 

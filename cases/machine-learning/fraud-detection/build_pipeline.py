@@ -499,15 +499,15 @@ for k in K_CONC:
 ca = tk_stats(tk_compile(tk_overlap_circuit(a, b, "angle"), line_map(K_MAIN)))
 print(f"angle embedding, k={K_MAIN}: {ca['2q']} CZ, depth {ca['depth']}")
 DEPTH_MAIN = COMP[K_MAIN]["line"]["depth"]
-CZ_LIMIT = 1 / 8e-3
-print(f"one expected CZ error at p2 = 8e-3 after about {CZ_LIMIT:.0f} CZ; "
+CZ_LIMIT = 1 / (2 * 8e-3)      # the noise model puts p2 = 8e-3 on each of the two qubits
+print(f"one expected CZ error at p2 = 8e-3 per qubit after about {CZ_LIMIT:.0f} CZ; "
       f"chapter time {time.perf_counter() - t0:.0f} s")
 FIG[4] = (f"{COMP[K_MAIN]['line']['2q']} CZ at k={K_MAIN}, {COMP[8]['line']['2q']} at k=8 (line)")
 """)
 md(r"""
 **Reading the output.** The CZ count grows roughly as $k^2$ (all pairs) times the routing overhead.
-At $k=4$ the routed circuit already holds about as many CZ as one expected error at a 0.8% CZ error;
-at $k=8$ it is several times past it. The angle embedding needs no CZ at all, which is exactly why it
+With a 0.8% error on each qubit of a CZ (about 1.6% per CZ), one error is expected after about 62 CZ. At $k=4$ the
+routed circuit is already past that; at $k=8$ it is several times past it. The angle embedding needs no CZ at all, which is exactly why it
 is classically easy.
 
 <details>
@@ -537,7 +537,7 @@ noise and extrapolate back to zero. ZNE costs extra shots.
 
 **Runs on (hybrid deployment):** QPU shots + CPU
 
-* **Step:** noise model from case 1 (depolarizing 3e-4 per 1q gate, 8e-3 per CZ, 1.5% readout);
+* **Step:** noise model from case 1 (depolarizing 3e-4 per 1q gate, 8e-3 on each qubit after a CZ, 1.5% readout);
   10 training transactions at $k=4$, all 45 off-diagonal pairs.
 * **Tool:** Mitiq `execute_with_zne` (`fold_global`, Richardson), executor = PennyLane
   `default.mixed`. Values are exact expectations (no shot noise).
@@ -631,7 +631,7 @@ logical error by a factor Λ. We measure Λ for a surface code at two error rate
 code(r"""
 t0 = time.perf_counter()
 LAM = {}
-for p, shots in [(1e-3, 200_000), (8e-3, 20_000)]:
+for p, shots in [(1e-3, 3_000_000), (8e-3, 20_000)]:
     runs = [stim_memory(d, p, shots) for d in (3, 5, 7)]
     for r in runs:
         print(f"p={p:.0e} d={r['d']}: {r['fails']:6d} failures / {r['shots']:,} shots, per round {r['per_round']:.2e}")
@@ -645,7 +645,8 @@ FIG[6] = f"Λ = {LAM[1e-3]:.1f} at p = 1e-3; Λ = {LAM[8e-3]:.2f} at p = 8e-3"
 """)
 md(r"""
 **Reading the output.** At $p=10^{-3}$ the code suppresses errors strongly ($\Lambda \gg 1$); at the
-$8\times10^{-3}$ CZ error of Chapter 5 it barely does ($\Lambda$ close to 1), as in case 1. Error
+$8\times10^{-3}$ it barely does ($\Lambda$ close to 1), as in case 1. Chapter 5 is harsher still: it puts
+$8\times10^{-3}$ on each qubit of a CZ, about 1.6% per gate. Error
 correction does not fix the kernel's problems from Chapter 3 (quality, concentration, shots): it only
 makes each shot reliable.
 
@@ -928,6 +929,9 @@ md(r"""
 assumed 100 ms) and **needs a QPU** (each circuit output depends
 on more than 30 qubits, so a CPU cannot compute it by brute force; necessary, not sufficient). All four: GO. All but the last:
 PARTIAL-GO, the method helps but runs on a CPU. Anything else: NO-GO.
+
+All QPU times assume **one copy of the circuit at a time**. Copies in parallel divide the time and multiply the
+qubits, so a failed latency check depends on that choice. The quality check does not.
 """)
 code(r"""
 CONE = VR.cone_size(CAND["kernel"], k_c, reps_c, CAND["pairs"])   # qubits each circuit output depends on
@@ -945,6 +949,10 @@ def decide(c):
 H = {h: decide(c) for h, c in CHECKS.items()}
 for h in H:
     print(f"{h:12s}: {H[h]:10s} {CHECKS[h]}  ({T_C[h]:.3g} s per transaction)")
+for h, profile in [("near-future", ("qubit_gate_ns_e3", 0.1)), ("later", ("qubit_gate_ns_e4", 1e-3))]:
+    copies = int(np.ceil(T_C[h] / LATENCY_BUDGET_S))
+    per_copy = sum(v for v, _ in RS.physical_qubits(CAND, *profile).values())
+    print(f"{h:12s}: {copies} copies of the circuit in parallel would fit the budget, with {copies * per_copy:,.0f} physical qubits")
 print("ideal gain (wins of 8):", {b: (round(g, 4), w) for b, (g, w) in CAND["ideal"]["gain_wins"].items()})
 """)
 md(r"""
@@ -989,10 +997,11 @@ for r in CX:
     print(f"  k = {r['k']:2d}: CPU {r['cpu_s'] * 1e3:8.3g} ms, GPU {r['gpu_s'] * 1e3:8.3g} ms, QPU {r['qpu_all_s'] * 1e3:4.0f} ms, "
           f"{r['cz_all']:5,} CZ, runs with no CZ error {100 * r['clean_all']:.2g}%")
 print(f"the QPU would become faster at about {CROSS['CPU']} qubits (CPU) and {CROSS['GPU']} qubits (GPU): extrapolated, noise ignored")
-CZ_HALF = int(np.log(0.5) / np.log(1 - VR.P2))
+P_CZ = 1 - VR.clean_run(1)
+CZ_HALF = int(np.log(0.5) / np.log(1 - P_CZ))
 CZ_50 = 2 * 2 * (50 * 49 // 2)          # 50 qubits, all pairs, 2 repeats, 2 CZ per ZZ, no routing
 print(f"CZ gates for 50% of runs with no error: today {CZ_HALF}; a dense 50-qubit circuit needs at least {CZ_50:,}, "
-      f"so a CZ error near {np.log(2) / CZ_50:.1e} (now {VR.P2})")
+      f"so an error per CZ near {np.log(2) / CZ_50:.1e} (now {P_CZ:.4f}, {P_CZ * CZ_50 / np.log(2):.0f} times higher)")
 print(f"QPU time if it scored everything: {len(te) * CAND['t_tx'] / 60:.0f} min; only the {N_BAND} doubtful cases: {STEP['QPU']:.0f} s")
 RS.crossover_figure(CX, "figures/crossover.png")
 display(Image("figures/crossover.png", width=860))
@@ -1050,7 +1059,7 @@ def _v(pkg):
 verdict = {
     "case_id": "machine-learning/fraud-detection",
     "domain": "machine-learning",
-    "title": "Card-fraud scoring with a fidelity quantum kernel (QSVM) on the ULB data set",
+    "title": "Card-fraud scoring with quantum kernels (fidelity and projected) on the ULB data set",
     "last_tested": datetime.date.today().isoformat(),
     "versions": {k: _v(k) for k in ["numpy", "pandas", "scikit-learn", "xgboost", "kagglehub", "pennylane",
                                      "pytket", "mitiq", "cirq-core", "stim", "pymatching", "qsharp", "qdk"]},
@@ -1096,12 +1105,13 @@ verdict = {
                   "value": round(v["device"]["pr_auc"], 4), "eligible": v["eligible"]} for v in VAR["summary"]],
     "best_variant": CAND["name"],
     "assumptions": [
+        "QPU times assume one copy of the circuit at a time; parallel copies would divide the time and multiply the qubits",
         "Variants: second stage on the top 1% by XGBoost score; combiner fitted on about 24 validation frauds; all subsamples share one test set",
         "Everything simulated on a laptop CPU; 'runs_on' describes a hybrid deployment",
         "Time-ordered split: train first 56%, validation next 14%, test last 30% of transactions",
         f"Quantum side: n_train = {N_MAIN} with {int(FRAUD_FRAC * 100)}% frauds; validation subset = all validation frauds + 5,000 legitimate",
         "Ideal kernel from statevectors (one simulation per sample); on hardware each entry is a separate circuit",
-        "Noise model stated, not calibrated: depolarizing 3e-4 (1q), 8e-3 (2q), 1.5% readout; ZNE values exact (no shot noise)",
+        "Noise model stated, not calibrated: depolarizing 3e-4 (1q), 8e-3 on each qubit after a CZ (about 1.6% per CZ), 1.5% readout; ZNE values exact (no shot noise)",
         "Shots per entry resolve the entry to 10% of the off-diagonal spread; ZNE multiplies shots by 3 x sum(Richardson weights^2)",
         f"Physical shot time = depth x {LAYER_NS:.0f} ns + {READ_RESET_US:.0f} us readout/reset; no queue or job overhead",
         "Resource Estimator gets logical counts (rotations, rotation depth), not a compiled program",

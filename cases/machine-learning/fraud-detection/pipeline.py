@@ -442,7 +442,7 @@ def exact_expval(tape, n):
 # --------------------------------------------------------------------------
 # Layer 6: Stim + PyMatching memory experiment (surface code)
 # --------------------------------------------------------------------------
-def stim_memory(d, p, shots, seed=1):
+def stim_memory(d, p, shots, seed=1, chunk=250_000):
     """Rotated surface-code memory (d rounds), uniform circuit-level
     depolarizing noise p, decoded with PyMatching. Returns per-round error."""
     import pymatching
@@ -451,8 +451,10 @@ def stim_memory(d, p, shots, seed=1):
                                after_clifford_depolarization=p, before_round_data_depolarization=p,
                                before_measure_flip_probability=p, after_reset_flip_probability=p)
     m = pymatching.Matching.from_detector_error_model(c.detector_error_model(decompose_errors=True))
-    det, obs = c.compile_detector_sampler(seed=seed).sample(shots, separate_observables=True)
-    fails = int(np.sum(np.any(m.decode_batch(det) != obs, axis=1)))
+    fails = 0
+    for i, start in enumerate(range(0, shots, chunk)):     # chunks keep the memory use low
+        det, obs = c.compile_detector_sampler(seed=seed + i).sample(min(chunk, shots - start), separate_observables=True)
+        fails += int(np.sum(np.any(m.decode_batch(det) != obs, axis=1)))
     P = fails / shots
     return dict(d=d, p=p, fails=fails, shots=shots, per_round=1 - (1 - P) ** (1 / d))
 
@@ -540,7 +542,7 @@ def scaling_figure(sc, path):
     ax.semilogy(sc["k_comp"], sc["cz_ladder"], "s-", color=green, label="ladder (degree 3)")
     ax.semilogy(sc["k_comp"], sc["cz_full"], "^:", color=grey, label="all-to-all")
     ax.axhline(sc["cz_limit"], color=orange, lw=1, ls="--")
-    ax.text(sc["k_comp"][0], sc["cz_limit"] * 1.15, "about one expected CZ error (p2 = 8e-3)",
+    ax.text(sc["k_comp"][0], sc["cz_limit"] * 1.15, "about one expected CZ error (0.8% per qubit)",
             fontsize=8, color=orange)
     ax.set_xlabel("qubits k"); ax.set_ylabel("CZ per kernel-entry circuit")
     ax.set_title("(c) Layer 4: compilation (pytket)", fontsize=11); ax.legend(fontsize=8)

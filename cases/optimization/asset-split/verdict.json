@@ -131,7 +131,7 @@
   ],
   "assumptions": [
     "Everything simulated on a laptop CPU; 'runs_on' describes a hybrid deployment",
-    "Noise model stated, not calibrated: depolarizing 3e-4 (1q), 8e-3 (2q), 1.5% readout",
+    "Noise model stated, not calibrated: depolarizing 3e-4 (1q), 8e-3 on each qubit after a CZ (about 1.6% per CZ), 1.5% readout",
     "ZNE values are exact expectation values (no shot noise)",
     "Stim: uniform circuit-level depolarizing noise at one rate p",
     "Resource Estimator gets logical counts, not a compiled program; 65 shots per solve held fixed for all N",

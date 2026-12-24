@@ -869,7 +869,7 @@ Does a code suppress errors at the noise level of Chapter 5? Uniform circuit-lev
 $p$ at every location (after each 2-qubit gate, on data qubits each round, on measurement and reset).
 Two noise levels:
 
-* $p = 8\times10^{-3}$, the Chapter 5 two-qubit error rate (the NISQ noise level assumed in this notebook).
+* $p = 8\times10^{-3}$, the rate that Chapter 5 puts on each qubit of a CZ (the NISQ noise level assumed in this notebook).
   Our Chapter 5 model also has 1.5% readout error; here measurement uses the same $p$, so this is
   slightly optimistic.
 * $p = 10^{-3}$, the physical error rate that Chapter 7 assumes.
@@ -1588,7 +1588,7 @@ verdict = {
     ],
     "assumptions": [
         "Everything simulated on a laptop CPU; 'runs_on' describes a hybrid deployment",
-        "Noise model stated, not calibrated: depolarizing 3e-4 (1q), 8e-3 (2q), 1.5% readout",
+        "Noise model stated, not calibrated: depolarizing 3e-4 (1q), 8e-3 on each qubit after a CZ (about 1.6% per CZ), 1.5% readout",
         "ZNE values are exact expectation values (no shot noise)",
         "Stim: uniform circuit-level depolarizing noise at one rate p",
         f"Resource Estimator gets logical counts, not a compiled program; {shots99} shots per solve held fixed for all N",

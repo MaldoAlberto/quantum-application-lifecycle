@@ -124,7 +124,7 @@ def crossover(rows, ks_max=40):
         for pairs in ("all", "line"):
             s = pl.tk_stats(pl.tk_compile(VR.circuit(x, None, k, 2, pairs), pl.line_map(k)))
             d.update({f"cz_{pairs}": s["2q"], f"qpu_{pairs}_s": 3 * VR.SHOTS * pl.shot_time_s(s["depth"]),
-                      f"clean_{pairs}": (1 - VR.P2) ** s["2q"]})
+                      f"clean_{pairs}": VR.clean_run(s["2q"])})
         out.append(d)
     K, last = np.arange(out[-1]["k"], ks_max), out[-1]
     a, b = np.polyfit(np.log([d["k"] for d in out[-3:]]), np.log([d["qpu_all_s"] for d in out[-3:]]), 1)
@@ -155,7 +155,7 @@ def crossover_figure(rows, path):
     b.annotate("line, selected design", (k[3], rows[3]["clean_line"]), xytext=(0, 12), textcoords="offset points", color=ink)
     b.annotate("dense, all pairs", (k[2], rows[2]["clean_all"]), xytext=(4, 12), textcoords="offset points", color=ink)
     b.set_ylim(-0.03, 1); b.yaxis.set_major_formatter(PercentFormatter(1.0))
-    b.set_title("Chance that a run has no CZ error (0.8% per CZ)", loc="left", color=ink, fontsize=12, pad=12)
+    b.set_title("Chance that a run has no CZ error (0.8% per qubit, 1.6% per CZ)", loc="left", color=ink, fontsize=12, pad=12)
     for ax in (a, b):
         ax.set_xlabel("qubits", color=soft); ax.set_xticks(k); ax.set_xlim(5, 21.6)
         ax.grid(axis="y", color="#e6e6e6", lw=0.8); ax.set_axisbelow(True); ax.minorticks_off()

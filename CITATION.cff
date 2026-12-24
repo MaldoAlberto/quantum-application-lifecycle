@@ -8,8 +8,8 @@ authors:
     affiliation: "Quantum Open Source Foundation (QOSF)"
 repository-code: "https://github.com/MaldoAlberto/quantum-application-lifecycle"
 license: MIT
-version: "0.1.0"
-date-released: "2026-12-17"
+version: "0.2.0"
+date-released: "2026-12-23"
 keywords:
   - quantum computing
   - application lifecycle

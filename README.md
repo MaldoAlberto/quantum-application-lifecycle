@@ -149,12 +149,25 @@ covers, and how this repository differs:
   reproducible estimate tied to a trained circuit.
 - End-to-end FT estimate for portfolio optimization: arXiv:2211.12489 (quantum interior point
   methods, not QAOA).
-- Readiness and decision frameworks: application readiness levels for quantum utility
-  (arXiv:2303.02138); "Real Revenue, Not Yet Advantage" three-lens view (arXiv:2612.16533); a
-  pre-specified benchmark with a fixed decision rule (arXiv:2612.08813). Here the rule is computed
-  from one run's numbers, layer by layer.
+- Evaluation of use cases across problems, the closest group:
+  - QCHALLenge (arXiv:2601.08578) rates industrial optimization and machine-learning use cases with five common criteria,
+    classical comparisons, a three-color verdict and open code.
+  - ITBQ, "What is a good use case for quantum computers?" (arXiv:2506.15426), rates use cases on four criteria, with
+    examples from chemistry and spectroscopy.
+  - "The Grand Challenge of Quantum Applications" (arXiv:2511.09124) describes five stages from an idea to a deployed
+    application, and asks the field to value well-documented negative results.
+  - Application readiness levels for quantum utility (arXiv:2303.02138), and a three-lens view of commercial readiness
+    (arXiv:2612.16533).
+- Decision rules and requirements for one application: a benchmark for breast-cancer screening with rules fixed before the
+  runs (arXiv:2612.08813), and the hardware that an industrial shift-scheduling problem would need (arXiv:2408.02587).
 - Vendor-managed workflow platforms (Haiqu Orqid, Q-CTRL Fire Opal FTQC, Classiq) cover parts of
   this chain as paid or single-vendor products. This repository uses only free, local tools.
+
+**What we do not claim.** Evaluating use cases with common criteria is not new, and neither is fixing a decision rule before
+the runs. **What we try to add** is the combination, in the open and across sectors: for each case, the main blocker, what was
+tested and is not enough, and the measured change that would bring it closer to a GO (see [SECTORS.md](SECTORS.md)). If you
+know of work that already does this, please
+[tell us](https://github.com/MaldoAlberto/quantum-application-lifecycle/issues/new?template=challenge-a-result.yml).
 
 The comparison of the first case's layer-7 numbers with published QAOA estimates is in the
 [case README](cases/optimization/asset-split/README.md#layer-7-vs-published-qaoa-estimates).

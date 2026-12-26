@@ -47,6 +47,11 @@ nobody outside can check the order. New cases publish their rule first (see [OPE
 - The later horizons are judged on the same small lattices, and their checks were written after the first results. They
   say nothing about larger ones. With 10,000 shots they also miss the strict error limit; more shots would add time.
 
+## Next: a check on hardware
+
+Nothing has run on hardware yet. [hardware-check/RULE.md](hardware-check/RULE.md) is a draft rule to test whether the
+errors that a provider reports predict the real result. It is written so that anyone with a device can take part.
+
 ## Run it
 
 ```bash

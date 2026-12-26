@@ -12,6 +12,7 @@ Added
 - README, Related work: closest work on evaluating use cases, and what this repository does not claim.
 - Case 3, `materials/spin-dynamics`: a 2D magnet after a field is switched on, against three classical methods, with a rule
   fixed before the run. NO-GO; the main blocker is noise. Tests in `tests/test_spin_dynamics_case.py`.
+- Draft rule for a hardware check that any device can run (`cases/materials/spin-dynamics/hardware-check`). Nothing has run yet.
 - Issue forms to propose a problem and to challenge or repeat a result.
 - Tests for that experiment (`tests/test_asset_split_warm_start.py`).
 

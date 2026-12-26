@@ -43,12 +43,11 @@ def moving(two_q, gates, fast, slow=0, t_layer=None):
             None if t_layer is None else t_layer * LAYERS)
 
 
-def value(device, gates=True, waiting=True, cut=1e-3):
-    """Predicted magnetization, with one kind of noise or both."""
+def value(device, gates=True, waiting=True, what="energy", cut=1e-3):
+    """Predicted energy per coupling, or magnetization, with one kind of noise or both."""
     damp, fx, fz = device[:3]
     one = np.ones(N)
-    return sp.spd(N, pr.E, pr.FIELD, pr.TIME, pr.STEPS["hard"], cut, damp=damp if gates else 1.0,
-                  idle=(fx, fz) if waiting else (one, one))[0]
+    return pr.follow(pr.STEPS["hard"], damp if gates else 1.0, (fx, fz) if waiting else (one, one), what, cut)
 
 
 def clean_runs(device):
@@ -77,13 +76,13 @@ def seconds(t):
 
 
 def table():
-    rows = ["| Device | Architecture | Two-qubit gates | Shots without any error | Result, all noise | Gate noise only | Waiting noise only | Gate time, 1,000 shots |",
-            "|---|---|---|---|---|---|---|---|"]
+    rows = ["| Device | Architecture | Two-qubit gates | Shots without any error | Energy, all noise | Gate noise only | Waiting noise only | Magnetization | Gate time, 1,000 shots |",
+            "|---|---|---|---|---|---|---|---|---|"]
     for name, kind, d in DEVICES:
         p = clean_runs(d)
         clean = "under 0.1%" if p < 0.001 else f"{100 * p:.{0 if p > 0.095 else 1}f}%"
-        rows.append(f"| {name} | {kind} | {d[3]} | {clean} | {value(d):+.3f} | "
-                    f"{value(d, waiting=False):+.3f} | {value(d, gates=False):+.3f} | {seconds(d[4])} |")
+        rows.append(f"| {name} | {kind} | {d[3]} | {clean} | {value(d):.3f} | "
+                    f"{value(d, waiting=False):.3f} | {value(d, gates=False):.3f} | {value(d, what='magnetization'):+.3f} | {seconds(d[4])} |")
     return "\n".join(rows)
 
 

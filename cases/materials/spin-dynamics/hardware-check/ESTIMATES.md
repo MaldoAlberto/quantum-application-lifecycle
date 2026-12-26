@@ -3,30 +3,31 @@
 **These are estimates on paper. Nothing here has run on a device, and no run is planned beyond the first check on IBM Heron.**
 
 The question: if each device behaves as its published numbers say, what would it return for the same problem? The problem is
-the hard circuit of [RULE.md](RULE.md): 16 spins and 16 steps, where the exact value is +0.324 and the noise-free circuit gives +0.323.
+the hard circuit of [RULE.md](RULE.md): 16 spins and 16 steps. **The exact energy per coupling is 1**, and the exact magnetization is +0.324.
 Each device uses its own type of two-qubit gate. The values have no error mitigation.
 
 <!-- TABLE:START -->
-| Device | Architecture | Two-qubit gates | Shots without any error | Result, all noise | Gate noise only | Waiting noise only | Gate time, 1,000 shots |
-|---|---|---|---|---|---|---|---|
-| IBM Heron r2 | superconducting, heavy-hex | 480 | 24% | +0.258 | +0.266 | +0.308 | 0.01 s |
-| IBM Nighthawk r2 | superconducting, square | 480 | 17% | +0.247 | +0.260 | +0.302 | 0.011 s |
-| IQM Emerald | superconducting, square | 480 | 0.3% | +0.203 | +0.209 | +0.299 | 0.01 s |
-| Rigetti Cepheus | superconducting, chiplets | 480 | under 0.1% | +0.084 | +0.076 | +0.258 | 0.01 s |
-| IonQ Forte | trapped ions, one chain | 240 | 3.0% | +0.262 | +0.253 | +0.325 | 4 min |
-| Quantinuum Helios, fast noise only | trapped ions, moving | 240 | 46% | +0.284 | +0.306 | +0.295 | 41 min |
-| Quantinuum Helios, slow noise added | trapped ions, moving | 240 | 1.5% | +0.324 | +0.306 | +0.336 | 41 min |
-| Neutral atoms (laboratory) | neutral atoms, moving | 480 | 17% | +0.244 | +0.276 | +0.282 | not published |
+| Device | Architecture | Two-qubit gates | Shots without any error | Energy, all noise | Gate noise only | Waiting noise only | Magnetization | Gate time, 1,000 shots |
+|---|---|---|---|---|---|---|---|---|
+| IBM Heron r2 | superconducting, heavy-hex | 480 | 24% | 0.816 | 0.846 | 0.962 | +0.258 | 0.01 s |
+| IBM Nighthawk r2 | superconducting, square | 480 | 17% | 0.781 | 0.831 | 0.938 | +0.247 | 0.011 s |
+| IQM Emerald | superconducting, square | 480 | 0.3% | 0.523 | 0.686 | 0.768 | +0.203 | 0.01 s |
+| Rigetti Cepheus | superconducting, chiplets | 480 | under 0.1% | 0.170 | 0.314 | 0.564 | +0.084 | 0.01 s |
+| IonQ Forte | trapped ions, one chain | 240 | 3.0% | 0.708 | 0.809 | 0.876 | +0.262 | 4 min |
+| Quantinuum Helios, fast noise only | trapped ions, moving | 240 | 46% | 0.896 | 0.963 | 0.929 | +0.284 | 41 min |
+| Quantinuum Helios, slow noise added | trapped ions, moving | 240 | 1.5% | 0.767 | 0.963 | 0.795 | +0.324 | 41 min |
+| Neutral atoms (laboratory) | neutral atoms, moving | 480 | 17% | 0.777 | 0.875 | 0.886 | +0.244 | not published |
 <!-- TABLE:END -->
 
-The table comes from `python estimates.py`. "Waiting" includes idle time and moves.
+The table comes from `python estimates.py`. "Waiting" includes idle time and moves. Gate counts,
+shots without any error and times are for the Z-basis circuit; the X-basis circuit is slightly longer.
 
 ## Read this first: a good result can be an accident
 
-In this circuit, gate errors lower the magnetization, but phase noise raises it, because it slows the spins down. The two can
-cancel. Helios with slow noise shows it: the result is +0.324, the exact value, although only 1.5% of the shots have no error.
-**So a result close to +0.324 does not prove that a device works well.** The share of shots without any error cannot cancel
-in this way, and it is the safer column to read.
+In this circuit, gate errors lower the magnetization, but phase noise raises it. The two can cancel. Helios with slow noise
+shows it: the magnetization is +0.324, the exact value, although only 1.5% of the shots have no error.
+**So a correct magnetization does not prove that a device works well.** In our model every kind of noise lowers the energy, so it is the
+safer number to compare.
 
 ## What the estimates suggest
 

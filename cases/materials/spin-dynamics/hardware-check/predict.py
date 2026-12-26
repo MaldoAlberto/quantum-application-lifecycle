@@ -18,6 +18,9 @@ LAYERS = [RING[0::2], RING[1::2], [(0, 12), (4, 13), (6, 14), (10, 15)]]      # 
 E = [e for layer in LAYERS for e in layer]
 FIELD, TIME = 1.0, 1.0
 STEPS = {"easy": 4, "hard": 16}
+# Energy per coupling: mean ZZ over the couplings plus FIELD times mean X. It starts at 1 and the exact dynamics keeps it at 1.
+PAIRS = ([0] * len(E), [(1 << i) | (1 << j) for i, j in E], [1 / len(E)] * len(E))
+FLIPS = ([1 << q for q in range(N)], [0] * N, [FIELD / len(E)] * N)
 
 
 def model(cz_error, t1, t2, t_1q, t_cz, fold=1, k=1.0):
@@ -35,20 +38,25 @@ def model(cz_error, t1, t2, t_1q, t_cz, fold=1, k=1.0):
     return p, (np.exp(-k * wait / t2), np.exp(-k * wait / t1))
 
 
-def predict(name, device, fold=1, k=1.0, cut=1e-3):
+def follow(steps, damp, idle, what="energy", cut=1e-3):
+    """Predicted "energy" (from two circuits, one per measurement basis) or "magnetization"."""
+    parts = (PAIRS, FLIPS) if what == "energy" else (None,)
+    return sum(sp.spd(N, E, FIELD, TIME, steps, cut, damp=damp, idle=idle, measure=m)[0] for m in parts)
+
+
+def predict(name, device, fold=1, k=1.0, cut=1e-3, what="energy"):
     p, idle = model(*device, fold, k)
-    return sp.spd(N, E, FIELD, TIME, STEPS[name], cut, damp=1 - 4 * p / 3, idle=idle)[0]
+    return follow(STEPS[name], 1 - 4 * p / 3, idle, what, cut)
 
 
 if __name__ == "__main__":
     if len(sys.argv) != 6:
         raise SystemExit(__doc__)
     device = [float(x) for x in sys.argv[1:]]
-    M = sp.mz_diag(N)
-    print(f"exact value {sp.mag(sp.sv(N, E, FIELD, TIME, 60), M):+.3f}")
-    print("circuit  CZ 1x  CZ 3x  noise-free   3x noise   1x: k=0.5    k=0.75     k=1    k=1.25    k=1.5")
-    for name, r in STEPS.items():
-        v = [predict(name, device, 1, k) for k in (0.5, 0.75, 1, 1.25, 1.5)]
-        cz = 2 * len(E) * (r - 1)
-        print(f"{name:7s} {cz:5d} {3 * cz:6d}     {sp.mag(sp.sv(N, E, FIELD, TIME, r), M):+.3f}     {predict(name, device, 3):+.3f}      "
-              + "    ".join(f"{x:+.3f}" for x in v), flush=True)
+    print("exact values: energy 1, magnetization", f"{sp.mag(sp.sv(N, E, FIELD, TIME, 60), sp.mz_diag(N)):.3f}")
+    print("circuit  measured        noise-free   3x noise   1x: k=0.5   k=0.75     k=1    k=1.25    k=1.5")
+    for name in STEPS:
+        for what in ("energy", "magnetization"):
+            v = [predict(name, device, 1, k, what=what) for k in (0.5, 0.75, 1, 1.25, 1.5)]
+            print(f"{name:7s}  {what:13s}   {predict(name, device, k=0, what=what):.3f}        {predict(name, device, 3, what=what):.3f}      "
+                  + "     ".join(f"{x:.3f}" for x in v), flush=True)

@@ -40,10 +40,13 @@ def sv(N,E,h,t,r,D=None,p=0.,rng=None,dtype=np.complex64):
                             if w>0: v[:,1]*=-1                     # Z part
     return psi
 def mag(psi,M): return float((np.abs(psi)**2)@M)
-def spd(N,E,h,t,r,delta,cap=4_000_000,damp=1.,idle=None):
+def spd(N,E,h,t,r,delta,cap=4_000_000,damp=1.,idle=None,measure=None):
     """Heisenberg picture of mean Z, Pauli strings (x,z) as bit masks with real coefficients for Hermitian strings.
-    idle: optional (fx, fz), arrays with the factor per qubit and coupling layer on strings with X or Y, and with Z."""
+    idle: optional (fx, fz), arrays with the factor per qubit and coupling layer on strings with X or Y, and with Z.
+    measure: optional (x, z, c) to follow instead of mean Z. If any string has X, a last half coupling layer is added:
+    it acts trivially only for measurements in the Z basis."""
     dt=t/r;x=np.zeros(N,np.uint64);z=np.array([1<<i for i in range(N)],np.uint64);c=np.full(N,1/N)
+    if measure is not None: x,z,c=(np.asarray(a,d) for a,d in zip(measure,(np.uint64,np.uint64,float)))
     pc=lambda a:np.bitwise_count(a).astype(np.int64)
     def rot(x,z,c,gx,gz,th):
         # U^dag P U, U=exp(-i th G/2): P -> cos P + sin * i G P (Hermitian) for anticommuting P
@@ -63,7 +66,14 @@ def spd(N,E,h,t,r,delta,cap=4_000_000,damp=1.,idle=None):
         C=np.add.reduceat(C,f);X,Z=X[f],Z[f];m=np.abs(C)>delta/N
         if m.sum()>cap: raise MemoryError
         return X[m],Z[m],C[m]
+    def couple(x,z,c,th):
+        for i,j in E[::-1]:
+            if damp<1:                           # noise acts after the gate, so first in the Heisenberg picture
+                for q in (i,j): c=c*np.where(((x|z)>>np.uint64(q))&np.uint64(1),damp,1.)
+            x,z,c=rot(x,z,c,0,(1<<i)|(1<<j),th)
+        return x,z,c
     n=N
+    if x.any(): x,z,c=couple(x,z,c,-dt)
     for k in range(r):
         for q in range(N): x,z,c=rot(x,z,c,1<<q,0,-2*h*dt)
         if k<r-1:
@@ -71,10 +81,7 @@ def spd(N,E,h,t,r,delta,cap=4_000_000,damp=1.,idle=None):
                 for q in range(N):
                     bx,bz=(x>>np.uint64(q))&np.uint64(1),(z>>np.uint64(q))&np.uint64(1)
                     c=c*np.where(bx==1,idle[0][q],np.where(bz==1,idle[1][q],1.))
-            for i,j in E[::-1]:
-                if damp<1:                       # noise acts after the gate, so first in the Heisenberg picture
-                    for q in (i,j): c=c*np.where(((x|z)>>np.uint64(q))&np.uint64(1),damp,1.)
-                x,z,c=rot(x,z,c,0,(1<<i)|(1<<j),-2*dt)
+            x,z,c=couple(x,z,c,-2*dt)
         n=max(n,len(c))
     return float(c[x==0].sum()),n
 def mps(nx,ny,h,t,r,chi):

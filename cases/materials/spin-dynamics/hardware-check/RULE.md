@@ -14,16 +14,19 @@ This tests our estimates. It does not look for quantum advantage: a laptop finds
 ## 2. Circuits
 
 A ring of 12 spins with 4 neighbours outside it: 16 spins, 16 couplings, field h = 1, time 1, all spins up at the start.
-The output is the mean magnetization; its exact value is +0.324. This shape fits heavy-hex and square lattices without
-SWAP gates, so different devices can run the same circuits. It is not the 4x4 or 4x5 lattice of the case.
+This shape fits heavy-hex and square lattices without SWAP gates, so different devices can run the same circuits. It is
+not the 4x4 or 4x5 lattice of the case.
 
-| Circuit | Steps | CZ, 1x noise | CZ, 3x noise | Noise-free result |
+**What we measure: the energy per coupling**, the mean of ZZ over the couplings plus h times the sum of X over 16. The exact dynamics
+keeps it at 1, so its exact value is known without any simulation. It needs two circuits, one measured in the Z basis and one in the X basis.
+
+| Circuit | Steps | CZ, 1x noise (Z / X basis) | CZ, 3x noise (Z / X basis) | Noise-free energy |
 |---|---|---|---|---|
-| Easy | 4 | 96 | 288 | +0.298 |
-| Hard | 16 | 480 | 1,440 | +0.323 |
+| Easy | 4 | 96 / 128 | 288 / 384 | 0.966 |
+| Hard | 16 | 480 / 512 | 1,440 / 1,536 | 0.998 |
 
-For 3x noise, each CZ becomes three CZ in a row, and the compiler must not simplify them. Two more circuits prepare all 0
-and all 1, to correct the readout of each qubit. Total: 6 circuits.
+The X-basis circuits have one more half layer of couplings. For 3x noise, each CZ becomes three CZ in a row, and the
+compiler must not simplify them. Two more circuits prepare all 0 and all 1, to correct the readout of each qubit. Total: 10 circuits.
 
 ## 3. Prediction
 
@@ -36,8 +39,8 @@ data says, k = 2 twice as noisy, k = 0 noise-free.
 
 ## 4. Decision
 
-`python analyze.py counts.json <the same five numbers>` corrects the readout and gives k for the hard circuit at 1x, with
-a 95% bootstrap interval over shots.
+`python analyze.py counts.json <the same five numbers>` corrects the readout and gives k from the energy of the hard circuit at 1x,
+with a 95% bootstrap interval over shots.
 
 | The whole interval of k is | Answer | What it means |
 |---|---|---|
@@ -47,15 +50,20 @@ a 95% bootstrap interval over shots.
 
 If the measured value is outside the range from k = 0 to k = 4, the answer is NO and we report the value itself.
 
-**Known weakness, to solve before the rule is frozen.** Gate errors lower the magnetization, but phase noise while qubits wait
-raises it, so the two can partly cancel (see [ESTIMATES.md](ESTIMATES.md)). As written, k mostly tests the gate errors, and
-strong phase noise could make a device look less noisy than it is. The final rule needs a second measurement that phase noise lowers.
+**Why the energy, and not the magnetization.** An earlier draft used the mean magnetization. In that quantity, phase noise
+while qubits wait acts against gate errors and can hide them. Example, for a device that reports T2 = 205 us but really has
+25 us: the magnetization gives k = 0.59, as if the device were *less* noisy than reported; the energy gives k = 1.40. In our model every
+kind of noise lowers the energy.
 
-**Reported, but it decides nothing:** the easy circuit, the 3x circuits, and the zero-noise extrapolation against the exact value.
+**What it cannot tell.** One number does not say which noise is wrong: k = 1 can still hide weaker gate errors together
+with stronger waiting errors. Relaxation towards 0 is modelled as a random error, although it can also raise the energy.
+
+**Reported, but it decides nothing:** the magnetization (exact value +0.324), the easy circuits, the 3x circuits, and the
+zero-noise extrapolation against the exact value.
 
 ## 5. Execution
 
-- 20,000 shots per circuit, 120,000 in total, in 5 equal blocks that each contain all the circuits.
+- 10,000 shots per circuit, 100,000 in total, in 5 equal blocks that each contain all the circuits.
 - Choose the qubits from the calibration data before the run, and do not change them after seeing results.
 - Expected two-qubit gates: exactly those of Section 2. If the device needs more, publish a new prediction first.
 - Turn off dynamical decoupling, twirling and any automatic error mitigation, or declare them in the run file.
@@ -68,8 +76,13 @@ If the calibration changes before the job starts, keep the published prediction,
 
 **After:** publish the raw counts, the calibration data, the job date, the compiled circuits and the answer, whatever it is.
 
-Known when this was written: simulations only. In two simulated tests with gate noise and readout error, made with a different method, the
-analysis found k = 0.95 when the truth was 1.0 (YES), and 1.57 when it was 1.6 (NO).
+Known when this was written: simulations only. We tested the analysis with counts simulated by a different method, with readout error:
+
+| Simulated device, compared with its reported data | k and interval | Answer |
+|---|---|---|
+| As reported | 0.95 (0.91 to 0.99) | YES |
+| Gate errors 1.6 times larger | 1.34 (1.30 to 1.38) | NO |
+| T2 of 25 us instead of 205 us | 1.33 (1.28 to 1.37) | NO |
 
 ## 7. Other devices
 

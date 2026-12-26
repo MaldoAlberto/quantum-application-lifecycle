@@ -13,6 +13,7 @@ Added
 - Case 3, `materials/spin-dynamics`: a 2D magnet after a field is switched on, against three classical methods, with a rule
   fixed before the run. NO-GO; the main blocker is noise. Tests in `tests/test_spin_dynamics_case.py`.
 - Draft rule for a hardware check that any device can run (`cases/materials/spin-dynamics/hardware-check`). Nothing has run yet.
+- The draft hardware check now decides with the energy, because phase noise could hide gate errors in the magnetization.
 - Estimates of the hardware-check circuit for superconducting, trapped-ion and neutral-atom devices. Nothing has run on them.
 - Issue forms to propose a problem and to challenge or repeat a result.
 - Tests for that experiment (`tests/test_asset_split_warm_start.py`).

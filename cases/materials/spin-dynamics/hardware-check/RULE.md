@@ -47,6 +47,10 @@ a 95% bootstrap interval over shots.
 
 If the measured value is outside the range from k = 0 to k = 4, the answer is NO and we report the value itself.
 
+**Known weakness, to solve before the rule is frozen.** Gate errors lower the magnetization, but phase noise while qubits wait
+raises it, so the two can partly cancel (see [ESTIMATES.md](ESTIMATES.md)). As written, k mostly tests the gate errors, and
+strong phase noise could make a device look less noisy than it is. The final rule needs a second measurement that phase noise lowers.
+
 **Reported, but it decides nothing:** the easy circuit, the 3x circuits, and the zero-noise extrapolation against the exact value.
 
 ## 5. Execution
@@ -67,16 +71,11 @@ If the calibration changes before the job starts, keep the published prediction,
 Known when this was written: simulations only. In two simulated tests with gate noise and readout error, made with a different method, the
 analysis found k = 0.95 when the truth was 1.0 (YES), and 1.57 when it was 1.6 (NO).
 
-## 7. Other devices: who can take part
+## 7. Other devices
 
-The rule stays the same; only the run file changes. We have not run any of these.
+For other architectures we only publish **estimates**: trapped ions, neutral atoms and other superconducting devices are in
+[ESTIMATES.md](ESTIMATES.md). We plan no runs on them.
 
-| Device type | What it would add |
-|---|---|
-| Heavy-hex superconducting (IBM Heron) | First run: low CZ error and long coherence |
-| Square-lattice superconducting (for example IBM Nighthawk, IQM Emerald) | Same circuits on another layout; short coherence would test the waiting part of the model |
-| Chiplet-based superconducting (for example Rigetti Cepheus) | Whether averages describe a device with links between chips |
-| Trapped ions or neutral atoms with gates | Another noise profile: slow gates, long coherence. Needs their own gate counts and times first |
-
-Have access to one of them? [Open an issue](https://github.com/MaldoAlberto/quantum-application-lifecycle/issues/new?template=challenge-a-result.yml)
+The rule is still open to anyone who has access. Devices with other gates need their own prediction first, because `predict.py`
+assumes two CZ per coupling and parallel gates. [Open an issue](https://github.com/MaldoAlberto/quantum-application-lifecycle/issues/new?template=challenge-a-result.yml)
 before you run, so that the prediction is public first.

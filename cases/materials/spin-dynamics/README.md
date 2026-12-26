@@ -51,6 +51,8 @@ nobody outside can check the order. New cases publish their rule first (see [OPE
 
 Nothing has run on hardware yet. [hardware-check/RULE.md](hardware-check/RULE.md) is a draft rule to test whether the
 errors that a provider reports predict the real result. It is written so that anyone with a device can take part.
+[hardware-check/ESTIMATES.md](hardware-check/ESTIMATES.md) estimates the same circuit for superconducting, trapped-ion and
+neutral-atom devices.
 
 ## Run it
 

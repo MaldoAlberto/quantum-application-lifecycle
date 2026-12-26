@@ -14,8 +14,9 @@ class HardwareCheckTests(unittest.TestCase):
     def setUpClass(cls):
         sys.path.insert(0, str(CHECK))
         import analyze
+        import estimates
         import predict
-        cls.an, cls.pr = analyze, predict
+        cls.an, cls.es, cls.pr = analyze, estimates, predict
 
     def test_layers_do_not_share_qubits(self):
         for layer in self.pr.LAYERS:
@@ -47,6 +48,24 @@ class HardwareCheckTests(unittest.TestCase):
         flip = lambda bits: {bits: 900, "".join("10"[int(b)] for b in bits): 100}
         data = {"zeros": flip("0" * 16), "ones": flip("1" * 16), "x": flip("0" * 12 + "1" * 4)}
         self.assertAlmostEqual(self.an.magnetization(data, "x"), 0.5)
+
+    def test_estimates_table_is_up_to_date(self):
+        text = (CHECK / "ESTIMATES.md").read_text(encoding="utf-8")
+        self.assertEqual(text.split("<!-- TABLE:START -->\n")[1].split("\n<!-- TABLE:END -->")[0], self.es.table())
+
+    def test_estimates_use_the_same_model_as_the_prediction(self):
+        self.assertAlmostEqual(self.es.value(self.es.superconducting(*HERON)), self.pr.predict("hard", HERON), places=6)
+
+    def test_estimates_without_noise_agree(self):
+        clean = self.pr.predict("hard", HERON, k=0)
+        for d in (self.es.ion_chain(0, 0, 1e9, 1e9, 0, 0), self.es.moving(0, 2, 0)):
+            self.assertAlmostEqual(self.es.value(d), clean, places=6)
+            self.assertAlmostEqual(self.es.clean_runs(d), 1)
+
+    def test_phase_noise_raises_the_result_and_lowers_clean_runs(self):
+        quiet, noisy = self.es.moving(0, 1, 0), self.es.moving(0, 1, 0, 0.005)
+        self.assertGreater(self.es.value(noisy), self.es.value(quiet) + 0.02)
+        self.assertLess(self.es.clean_runs(noisy), 0.1)
 
     def test_answers(self):
         for interval, expected in (((0.8, 1.2), "YES"), ((0.2, 0.7), "NO"), ((1.3, 1.6), "NO"), ((0.7, 0.9), "INCONCLUSIVE")):

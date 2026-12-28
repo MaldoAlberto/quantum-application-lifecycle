@@ -48,6 +48,20 @@ class ScorecardTests(unittest.TestCase):
                 self.assertGreater(r["margin"], 0)
                 self.assertGreaterEqual(r["wins"], r["needed"])
 
+    def test_ladder_agrees_with_the_scorecard(self):
+        for f in scorecard.CASES:
+            r = f()
+            self.assertEqual(len(r["steps"]), len(scorecard.STEPS))
+            self.assertEqual(r["steps"][2][0], r["margin"] > 0 and r["wins"] >= r["needed"])
+
+    def test_steps_are_counted_in_a_row(self):
+        for oks, expected in (((True, True, False, True), 2), ((False, True), 0), ((True, None, True), 1), ((True, True), 2)):
+            self.assertEqual(scorecard.reached([(ok, "") for ok in oks]), expected)
+
+    def test_tie(self):
+        self.assertTrue(scorecard.is_tie([0.01, -0.01, 0.02, -0.021]))
+        self.assertFalse(scorecard.is_tie([0.10, 0.11, 0.09, 0.10]))
+
     def test_compare_detects_changes(self):
         old = json.loads((ROOT / "cases/optimization/asset-split/verdict.json").read_text(encoding="utf-8"))
         failed = lambda new: [n for n, ok in scorecard.compare(new, old) if not ok]

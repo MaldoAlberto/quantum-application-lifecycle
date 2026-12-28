@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+Added
+- `SCORECARD.md`: simple classical, hybrid and strongest classical tested side by side, and a five-step ladder that shows
+  how far each case got. Both describe stored results; the verdicts do not change.
+
 ## 0.3.0 (2026-12-28)
 
 All three cases are NO-GO. Every quantum result is simulated or estimated; nothing has run on quantum hardware.

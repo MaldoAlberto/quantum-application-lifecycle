@@ -21,6 +21,36 @@ What has moved each case closer to a GO, and what is still needed: [SECTORS.md](
 
 A margin above zero is not enough: the wins must also reach the limit that was fixed before each run.
 
+## Simple classical, hybrid, strongest classical
+
+A hybrid can beat a simple classical method and still give no quantum advantage. The fair control is the strongest
+classical method **that we tested**; better ones may exist.
+
+|  | machine-learning/fraud-detection | optimization/asset-split | materials/spin-dynamics |
+|---|---|---|---|
+| Metric | PR-AUC | probability that one start reaches the optimum | share of instances within 0.03 of the exact value |
+| Simple classical | 0.787 (XGBoost alone) | 0.017 (random start) | not defined |
+| Quantum part, with noise | 0.803 (XGBoost + quantum kernel) | 0.017 (QAOA start + classical local search) | 0.222 (quantum circuit + classical mitigation) |
+| Strongest classical tested | 0.804 (XGBoost +rbf-svm) | 0.258 (Goemans-Williamson start) | 1.000 (fastest of three methods) |
+| Where the gain comes from | from adding a second stage; a classical one gives the same | there is no gain | there is no gain |
+
+## The ladder: how far did each case get?
+
+This ladder describes the results. It was added after them and does not decide the verdict.
+
+| Step | machine-learning/fraud-detection | optimization/asset-split | materials/spin-dynamics |
+|---|---|---|---|
+| 1. Works in simulation, without noise | **yes**: validation PR-AUC 0.722; chance gives 0.006 | **no**: 0.016, and a random start gives 0.017 | **yes**: error at most 0.015, tolerance 0.03 |
+| 2. With noise, matches the strongest classical method tested | **yes**: 0.803 against 0.804, a tie | **no**: 0.017 against 0.258 | **no**: 2 of 9 within the tolerance, needs 8; 8 of 9 with the lower error of a current device, in simulation |
+| 3. Beats it in quality | **no**: wins 3 of 8, needs 7 | **no**: wins 2 of 10, needs 8 | **no**: the classical methods meet the tolerance in all instances |
+| 4. Takes less time | **no**: 907 transactions: 18 s estimated on a QPU, 2.8 ms simulated on a CPU | **?**: not measured | **no**: faster in 1 of 9, needs 8 |
+| 5. Needs a QPU: a CPU cannot simulate it | **no**: each output depends on 5 qubits | **no**: 16 qubits | **no**: 20 qubits |
+| **Steps reached in a row** | **2 of 5** | **0 of 5** | **1 of 5** |
+
+- A tie means that the mean difference is smaller than its standard error. It is not an advantage.
+- Time only: money and energy were not measured. QPU times are estimates without queue.
+- The asset case tests QAOA as a start for local search. Alone, at 8 assets, QAOA does beat a random split in simulation.
+
 **Do the numbers reproduce?** Run a case's `run_pipeline.py`, then `python tools/scorecard.py --against HEAD`. It
 compares the verdicts and the value of every layer (10% tolerance). It does not repeat the long experiments
 whose results the notebooks read from JSON files, and it says nothing about hardware or other data.

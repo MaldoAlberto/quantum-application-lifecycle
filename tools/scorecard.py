@@ -7,7 +7,9 @@ There is no combined score on purpose: a case can be fully reproducible and stil
 Standard library only.
 """
 import json
+from math import sqrt
 from pathlib import Path
+from statistics import mean, stdev
 import subprocess
 import sys
 
@@ -15,11 +17,19 @@ ROOT = Path(__file__).resolve().parents[1]
 TOLERANCE = 0.10      # relative change allowed in a layer value when a notebook is re-run
 
 
+STEPS = ("Works in simulation, without noise", "With noise, matches the strongest classical method tested",
+         "Beats it in quality", "Takes less time", "Needs a QPU: a CPU cannot simulate it")
+
 START, END = "<!-- DEMOS:START -->", "<!-- DEMOS:END -->"
 
 
 def load(path):
     return json.loads((ROOT / path).read_text(encoding="utf-8"))
+
+
+def is_tie(differences):
+    """The mean difference is smaller than its standard error."""
+    return abs(mean(differences)) < stdev(differences) / sqrt(len(differences))
 
 
 def asset_split():
@@ -29,6 +39,12 @@ def asset_split():
                 metric="probability that one start reaches the optimum", quantum=d["qaoa_noisy"], control=d["gw"],
                 control_name="Goemans-Williamson start", margin=d["vs_gw"][0], wins=d["vs_gw"][1], of=d["instances"], needed=8,
                 noise="no gain to protect", latency="not measured", hard="no (16 qubits)",
+                kind="QAOA start + classical local search", simple=f"{d['random']:.3f} (random start)",
+                source="there is no gain",
+                steps=[(d["qaoa_ideal"] > d["random"], f"{d['qaoa_ideal']:.3f}, and a random start gives {d['random']:.3f}"),
+                       (d["vs_gw"][0] >= 0, f"{d['qaoa_noisy']:.3f} against {d['gw']:.3f}"),
+                       (d["vs_gw"][0] > 0 and d["vs_gw"][1] >= 8, f"wins {d['vs_gw'][1]} of {d['instances']}, needs 8"),
+                       (None, "not measured"), (False, "16 qubits")],
                 sector="Finance", problem="Split correlated assets into two baskets", blocker="Quality",
                 closer=[f"Nothing measured so far. Using QAOA as a start for local search gives {d['qaoa_noisy']:.3f}, about the "
                         f"same as a random start ({d['random']:.3f})."],
@@ -50,6 +66,11 @@ def fraud_detection():
     first = next(s for s in data["summary"] if s["name"] == "fid-all-r2-k4")
     more = load(base + "more_qubits.json")["summary"]
     assert not v["ideal"]["quality"] and not any(s[c]["quality"] for s in more for c in ("ideal", "device"))
+    rows = next(r for r in data["runs"] if r["name"] == v["name"])["rows"]
+    base_pr = mean(r["xgb"] for r in rows)
+    tie = is_tie([r["device"]["cascade"] - r[name] for r in rows])
+    cpu = next(r["cpu_s"] for r in load(base + "processors.json")["rows"] if (r["k"], r["batch"]) == (v["k"], 907))
+    assert min(v["controls"][k] for k in ("+logreg", "+rbf-svm")) > base_pr        # a classical second stage also improves XGBoost
     c, word = verdict["horizons"][0]["checks"], lambda ok: "pass" if ok else "fail"
     return dict(case="machine-learning/fraud-detection", tested=f"{v['name']}, second stage after XGBoost",
                 metric="PR-AUC", quantum=v["device"]["pr_auc"], control=v["controls"][name], control_name="XGBoost " + name,
@@ -57,6 +78,14 @@ def fraud_detection():
                 noise=f"{word(c['noise'])} (drop {v['val_ideal'] - v['val_device']:.3f}, limit 0.02)",
                 latency=f"{word(c['latency'])} ({1e3 * v['t_tx']:.0f} ms estimated, limit 100 ms)",
                 hard="yes" if c["needs_qpu"] else "no (each output depends on 5 qubits)",
+                kind="XGBoost + quantum kernel", simple=f"{base_pr:.3f} (XGBoost alone)",
+                source="from adding a second stage; a classical one gives the same",
+                steps=[(v["val_ideal"] > 0.1, f"validation PR-AUC {v['val_ideal']:.3f}; chance gives 0.006"),
+                       (margin > 0 or tie, f"{v['device']['pr_auc']:.3f} against {v['controls'][name]:.3f}, a tie"),
+                       (margin > 0 and wins >= 7, f"wins {wins} of {data['n_subsamples']}, needs 7"),
+                       (907 * v["t_tx"] < cpu, f"907 transactions: {907 * v['t_tx']:.0f} s estimated on a QPU, "
+                                               f"{1e3 * cpu:.1f} ms simulated on a CPU"),
+                       (c["needs_qpu"], "each output depends on 5 qubits")],
                 sector="Finance", problem="Rank card transactions by fraud risk", blocker="Quality",
                 closer=[f"A new kernel design cut the estimated QPU time per transaction from {first['t_tx']:.1f} s to {v['t_tx']:.2f} s.",
                         f"A line of {v['k']} qubits needs {v['cz']} CZ gates instead of {first['cz']}, and passes the noise check.",
@@ -85,6 +114,12 @@ def spin_dynamics():
                 control_name="fastest of three methods", margin=big["within"] / n - 1.0, wins=big["both"], of=n, needed=8,
                 noise=f"fail (within {tol} in {big['within']} of {n}, needs 8)",
                 latency=f"fail (faster than classical in {big['faster']} of {n}, needs 8)", hard="no (20 qubits)",
+                kind="quantum circuit + classical mitigation", simple="not defined", source="there is no gain",
+                steps=[(ideal < tol, f"error at most {ideal:.3f}, tolerance {tol}"),
+                       (big["within"] >= 8, f"{big['within']} of {n} within the tolerance, needs 8; {sum(now[20])} of 9 with the lower "
+                                            "error of a current device, in simulation"),
+                       (big["within"] > n, "the classical methods meet the tolerance in all instances"),
+                       (big["faster"] >= 8, f"faster in {big['faster']} of {n}, needs 8"), (False, "20 qubits")],
                 sector="Materials", problem="Follow a magnet after a field is switched on", blocker="Size",
                 closer=[f"The algorithm works without noise: the error is at most {ideal:.3f}, and the tolerance is {tol}.",
                         "The magnet has the same shape as a grid of qubits, so the circuit needs no SWAP gates.",
@@ -98,6 +133,11 @@ def spin_dynamics():
                              "**Noise:** at least 8 of 9 instances within the tolerance on real hardware, not only in simulation.",
                              f"**Both at once:** 64 spins need {cz[0]:,} to {cz[-1]:,} CZ gates, so they need even less noise.",
                              "**Data:** the parameters of a real material; today it is a model magnet."])
+
+
+def reached(steps):
+    """Steps passed in a row from the first one."""
+    return next((i for i, (ok, _) in enumerate(steps) if not ok), len(steps))
 
 
 CASES = [fraud_detection, asset_split, spin_dynamics]
@@ -121,6 +161,23 @@ def render():
         line("Hard to simulate", lambda r: r["hard"]), line("**Main blocker**", lambda r: f"**{r['blocker']}**"), line("**Verdict**", lambda r: f"**{today[r['case']]}**"), "",
         "What has moved each case closer to a GO, and what is still needed: [SECTORS.md](SECTORS.md).", "",
         "A margin above zero is not enough: the wins must also reach the limit that was fixed before each run.", "",
+        "## Simple classical, hybrid, strongest classical", "",
+        "A hybrid can beat a simple classical method and still give no quantum advantage. The fair control is the strongest",
+        "classical method **that we tested**; better ones may exist.", "",
+        line("", lambda r: r["case"]), "|---" * (len(R) + 1) + "|",
+        line("Metric", lambda r: r["metric"]), line("Simple classical", lambda r: r["simple"]),
+        line("Quantum part, with noise", lambda r: f"{r['quantum']:.3f} ({r['kind']})"),
+        line("Strongest classical tested", lambda r: f"{r['control']:.3f} ({r['control_name']})"),
+        line("Where the gain comes from", lambda r: r["source"]), "",
+        "## The ladder: how far did each case get?", "",
+        "This ladder describes the results. It was added after them and does not decide the verdict.", "",
+        line("Step", lambda r: r["case"]), "|---" * (len(R) + 1) + "|",
+        *[line(f"{i + 1}. {name}", lambda r: f"**{ {True: 'yes', False: 'no', None: '?'}[r['steps'][i][0]] }**: {r['steps'][i][1]}")
+          for i, name in enumerate(STEPS)],
+        line("**Steps reached in a row**", lambda r: f"**{reached(r['steps'])} of {len(STEPS)}**"), "",
+        "- A tie means that the mean difference is smaller than its standard error. It is not an advantage.",
+        "- Time only: money and energy were not measured. QPU times are estimates without queue.",
+        "- The asset case tests QAOA as a start for local search. Alone, at 8 assets, QAOA does beat a random split in simulation.", "",
         "**Do the numbers reproduce?** Run a case's `run_pipeline.py`, then `python tools/scorecard.py --against HEAD`. It",
         f"compares the verdicts and the value of every layer ({TOLERANCE:.0%} tolerance). It does not repeat the long experiments",
         "whose results the notebooks read from JSON files, and it says nothing about hardware or other data.", ""])

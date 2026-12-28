@@ -170,7 +170,7 @@ From the independent review (2026-12-17):
 - **Folding check.** The SX-dagger folding is verified indirectly (monotone folded values, floor
   at the random-split value, Mitiq and PennyLane ZNE agree to 7e-15). A direct unitary check of
   `native_inverses` would make it airtight.
-- **Install cell on a fresh environment.** Not tested in a fresh virtualenv or Colab. NumPy is not
+- **Install cell on a fresh environment.** It worked in the Colab run above; not tested in a fresh virtualenv. NumPy is not
   pinned in the install cell; mitiq 1.1.0 declares numpy < 2.3 and cirq-core 1.6.1 declares
   pandas ~= 2.1, while this run used numpy 2.4.6 and pandas 3.1.2.
 - **Routing determinism.** pytket routing is not fully deterministic between runs; CZ counts at

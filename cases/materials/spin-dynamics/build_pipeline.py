@@ -182,6 +182,23 @@ display(Image("figures/results.png", width=900))
 md(r"""
 Halving the error helps a lot. But accuracy alone does not give a GO: at 20 spins a laptop is still faster in almost every instance.
 At 0.2% the uncertainty of our own noisy simulation is larger than the tolerance, so read that bar with care.
+
+### What do current devices report?
+
+Our 0.8% is pessimistic. A published median for a square-lattice device is a CZ error of 0.203% (arXiv:2611.14114), which is
+about 0.13% on each qubit. This check was added after the verdict and does not change it. It has gate errors only.
+""")
+code(r"""
+CUR = {}
+for n in SUM:
+    q = [o for o in RES["current"] if o["N"] == n]
+    fast = {(o["h"], o["t"]): o["classical_s"] for o in ROWS if o["N"] == n}
+    ok = [err(o) <= ex.TOL for o in q]
+    CUR[n] = dict(within=sum(ok), both=sum(a and o["qpu_s"] < fast[o["h"], o["t"]] for a, o in zip(ok, q)))
+    print(f"{n} spins: {CUR[n]['within']} of 9 within the tolerance, {CUR[n]['both']} of 9 also faster (simulation uncertainty up to {max(o['sim_error'] for o in q):.3f})")
+""")
+md(r"""
+With that error, accuracy is no longer what fails. **What stays is the size of the problem:** at 16 and 20 spins a laptop is faster.
 """)
 
 md(r"""
@@ -265,8 +282,9 @@ md(r"""
 **The verdict is NO-GO on the three horizons, but the reason is new.** In the finance cases, removing the noise was not enough.
 Here the algorithm works: without noise it meets the tolerance in all the instances. What is missing is:
 
-1. **Less noise**, to keep the answer within the tolerance.
-2. **A larger problem.** At 16 and 20 spins a laptop is faster. The QPU needs a size where classical methods are slow or unreliable.
+1. **A larger problem.** At 16 and 20 spins a laptop is faster. The QPU needs a size where classical methods are slow or unreliable.
+2. **Low noise, shown on hardware.** With our assumed error the answer misses the tolerance; with the gate error that a current device
+   reports it would meet it, in simulation.
 3. **Both at the same time.** A larger lattice needs more gates, so it needs even less noise.
 
 The two later horizons use a strict sum: algorithm error, plus three standard errors of shot noise, plus the failure budget.
@@ -302,7 +320,7 @@ verdict = {
         ("near-future", "Stim, Resource Estimator (e3, 10%)", f"the 10% failure budget drops well below the tolerance, and the runs take less time than classical methods (now {FT['near-future']['t_min']:.1f} s or more, against {max(o['classical_s'] for o in ROWS):.2f} s or less), at a size that classical methods cannot do"),
         ("later", "Resource Estimator (e4, 0.1%)", f"more shots or steps bring the total error within the tolerance, and the runs take less time than classical methods (now {FT['later']['t_min']:.1f} s or more, against {max(o['classical_s'] for o in ROWS):.2f} s or less), at a size that classical methods cannot do")]],
     "assumptions": [
-        "Noise model stated, not calibrated: depolarizing 8e-3 on each qubit after each CZ; readout error assumed corrected at no cost; no idle or coherent errors",
+        "Noise model stated, not calibrated, and pessimistic for the best current devices: depolarizing 8e-3 on each qubit after each CZ; readout error assumed corrected at no cost; no idle or coherent errors",
         "Noisy values come from sparse Pauli dynamics with truncation; the two finest cuts differ by up to " + f"{max(o['sim_error'] for o in ROWS):.3f}",
         "The number of steps and the classical settings are chosen with the exact reference; a real user does not have it",
         f"QPU time = shots x ({ex.STEP_LAYERS} layers x 60 ns per step + 2 us) at 1x and 3x noise; one copy of the circuit, no queue",
@@ -310,6 +328,7 @@ verdict = {
         "Fault-tolerant horizons add the noise-free error, three standard errors of shot noise and the failure budget, on the same small lattices"],
     "extrapolated": [
         "Error sweep (0.4% and 0.2%) is exploratory; at 0.2% the simulation uncertainty is larger than the tolerance",
+        f"With the CZ error that a current square-lattice device reports (0.203%, arXiv:2611.14114), {CUR[16]['within']} and {CUR[20]['within']} of 9 instances meet the tolerance and {CUR[16]['both']} and {CUR[20]['both']} are also faster; gate errors only, added after the verdict",
         "Lattices of 36 and 64 spins have no exact reference; only the agreement between two approximate methods is reported"],
     "references": ["arXiv:2603.15608", "arXiv:2511.19340", "arXiv:2409.03097"],
 }
@@ -328,7 +347,7 @@ pl.pipeline_figure([
     ("Noise model + extrapolation", f"{SUM[16]['within']} of 9 and {within20} of 9 instances within the tolerance", "QPU + CPU"),
     ("Stim + PyMatching", f"Lambda {LAM:.1f} at 0.1% error", "QPU + decoder"),
     ("Microsoft Resource Estimator", f"{FT['later']['t_min']:.0f} to {FT['later']['t_max']:.0f} s per instance", "CPU"),
-    ("Go / no-go rule", "NO-GO today: noise and speed" if H["today"] == "NO-GO" else H["today"], "CPU")], "en", "figures/pipeline.png")
+    ("Go / no-go rule", "NO-GO today: a laptop is faster at this size" if H["today"] == "NO-GO" else H["today"], "CPU")], "en", "figures/pipeline.png")
 display(Image("figures/pipeline.png", width=560))
 print("wrote verdict.json:", H)
 """)

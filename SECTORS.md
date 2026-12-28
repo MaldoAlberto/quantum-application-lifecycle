@@ -65,23 +65,23 @@ Demo: [optimization/asset-split](cases/optimization/asset-split/). Today: **NO-G
 
 ### Materials: Follow a magnet after a field is switched on
 
-Demo: [materials/spin-dynamics](cases/materials/spin-dynamics/). Today: **NO-GO**. Main blocker: **noise**.
+Demo: [materials/spin-dynamics](cases/materials/spin-dynamics/). Today: **NO-GO**. Main blocker: **size**.
 
 **What moved it closer to a GO**
 
 - The algorithm works without noise: the error is at most 0.015, and the tolerance is 0.03.
 - The magnet has the same shape as a grid of qubits, so the circuit needs no SWAP gates.
-- In simulation, half of the assumed error raises the instances within the tolerance from 2 to 7 of 9.
+- Our assumed error is pessimistic. In simulation, with the CZ error that a current device reports (0.2%, gate errors only), 8 of 9 instances at 16 spins and 8 of 9 at 20 spins meet the tolerance.
 
 **What was tested and is not enough**
 
 - Error mitigation alone: 4 of 9 instances at 16 spins and 2 of 9 at 20 spins.
-- Less noise alone: at these sizes a laptop needs 0.002 to 0.64 s, and the QPU an estimated 0.15 to 0.92 s.
+- Less noise alone: with that lower error, no instance is also faster. At these sizes a laptop needs 0.002 to 0.64 s, and the QPU an estimated 0.15 to 0.92 s.
 
 **What it still needs**
 
-- **Noise:** at least 8 of 9 instances within the tolerance, at 16 and 20 spins, first in simulation and then on hardware.
-- **Hard to simulate:** a larger lattice where strong classical methods stop agreeing, checked with better methods than ours.
+- **Size:** a larger lattice where strong classical methods become slow or stop agreeing, checked with better methods than ours.
+- **Noise:** at least 8 of 9 instances within the tolerance on real hardware, not only in simulation.
 - **Both at once:** 64 spins need 672 to 1,120 CZ gates, so they need even less noise.
 - **Data:** the parameters of a real material; today it is a model magnet.
 <!-- DEMOS:END -->

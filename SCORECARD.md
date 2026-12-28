@@ -14,7 +14,7 @@ simulated or estimated. Margins use different metrics, so do not compare them be
 | Noise | pass (drop 0.005, limit 0.02) | no gain to protect | fail (within 0.03 in 2 of 9, needs 8) |
 | Time | pass (20 ms estimated, limit 100 ms) | not measured | fail (faster than classical in 1 of 9, needs 8) |
 | Hard to simulate | no (each output depends on 5 qubits) | no (16 qubits) | no (20 qubits) |
-| **Main blocker** | **Quality** | **Quality** | **Noise** |
+| **Main blocker** | **Quality** | **Quality** | **Size** |
 | **Verdict** | **NO-GO** | **NO-GO** | **NO-GO** |
 
 What has moved each case closer to a GO, and what is still needed: [SECTORS.md](SECTORS.md).

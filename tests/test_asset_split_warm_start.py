@@ -63,6 +63,15 @@ class Physics(unittest.TestCase):
         cls.W = np.array([0.3, 0.7, 0.5, 0.2, 0.9, 0.4])
         cls.A, cls.Z = cls.ws.adjacency(cls.N, cls.E, cls.W), cls.ws.all_splits(cls.N)
 
+    def test_noise_mixes_with_the_uniform_result(self):
+        self.assertAlmostEqual(self.ws.noisy(0.5, 0.1, 10), 0.1 + 0.4 * 0.992 ** 20)
+
+    def test_eight_wins_of_ten_are_needed(self):
+        for wins, passes in ((7, False), (8, True)):
+            p = lambda s: dict(ideal=0.5, noisy=0.5 if s < wins else 0.29)
+            rows = [dict(N=n, seed=s, random=0.3, gw=0.3, p1=p(s), p2=p(s)) for n in self.ws.SIZES for s in range(10)]
+            self.assertEqual([d["passes"] for d in self.ws.summary(rows)], [passes] * 3)
+
     def test_cuts_match_the_definition(self):
         want = [sum(w for (a, b), w in zip(self.E, self.W) if z[a] != z[b]) for z in self.Z]
         self.np.testing.assert_allclose(self.ws.cuts(self.Z, self.A), want, atol=1e-12)

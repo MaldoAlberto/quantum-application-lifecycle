@@ -33,14 +33,16 @@ nobody outside can check the order. New cases publish their rule first (see [OPE
 
 ## What would move it closer to a GO
 
-- **Less noise.** With half of the assumed error, 7 of 9 instances at 20 spins meet the tolerance (exploratory).
-- **A larger problem.** With 64 spins and our laptop limits, two classical methods differ by more than 0.03 in 3 of 4
+- **A larger problem, the main blocker.** At 16 and 20 spins a laptop is faster. With 64 spins and our laptop limits, two classical methods differ by more than 0.03 in 3 of 4
   instances, so at least one has not converged. Stronger methods and computers exist, so this is not proof of a hard problem.
+- **Low noise, shown on hardware.** Our assumed error is pessimistic. With the CZ error that a current square-lattice device
+  reports (0.203%, arXiv:2611.14114), 8 of 9 instances meet the tolerance at both sizes, and none is also faster. This is a
+  simulation with gate errors only, added after the verdict; its uncertainty reaches 0.040.
 - **Both at once.** Those 64-spin circuits need 672 to 1,120 CZ gates, so they need even less noise.
 
 ## Limits
 
-- The noise model is stated, not calibrated: 0.8% error on each qubit after each CZ, readout assumed corrected.
+- The noise model is stated, not calibrated, and pessimistic for the best current devices: 0.8% error on each qubit after each CZ, readout assumed corrected.
 - Noisy values are approximate. In the sweep at 0.2% error, the simulation uncertainty (0.041) is larger than the tolerance.
 - The number of steps and the classical settings were chosen with the exact answer, which a real user does not have.
 - QPU times are estimates without queue. Classical times come from one laptop.

@@ -72,7 +72,10 @@ def spin_dynamics():
     data = load("cases/materials/spin-dynamics/results.json")
     small, big = data["summary"]
     n, tol = big["instances"], 0.03
-    within = {p: sum(abs(o["zne"] - o["ref"]) <= tol for o in data["sweep"] if o["p"] == p) for p in (8e-3, 4e-3)}
+    within = {p: sum(abs(o["zne"] - o["ref"]) <= tol for o in data["sweep"] if o["p"] == p) for p in (8e-3,)}
+    now = {N: [abs(o["zne"] - o["ref"]) <= tol for o in data["current"] if o["N"] == N] for N in (16, 20)}
+    fast = {(o["N"], o["h"], o["t"]): o["classical_s"] for o in data["rows"]}
+    assert not any(abs(o["zne"] - o["ref"]) <= tol and o["qpu_s"] < fast[o["N"], o["h"], o["t"]] for o in data["current"])
     ideal = max(abs(o["ideal"] - o["ref"]) for o in data["rows"])
     assert within[8e-3] == big["within"] and ideal < tol
     cz = sorted({f["cz"] for f in data["frontier"] if f["L"] == 8})
@@ -82,18 +85,17 @@ def spin_dynamics():
                 control_name="fastest of three methods", margin=big["within"] / n - 1.0, wins=big["both"], of=n, needed=8,
                 noise=f"fail (within {tol} in {big['within']} of {n}, needs 8)",
                 latency=f"fail (faster than classical in {big['faster']} of {n}, needs 8)", hard="no (20 qubits)",
-                sector="Materials", problem="Follow a magnet after a field is switched on", blocker="Noise",
+                sector="Materials", problem="Follow a magnet after a field is switched on", blocker="Size",
                 closer=[f"The algorithm works without noise: the error is at most {ideal:.3f}, and the tolerance is {tol}.",
                         "The magnet has the same shape as a grid of qubits, so the circuit needs no SWAP gates.",
-                        f"In simulation, half of the assumed error raises the instances within the tolerance from {within[8e-3]} "
-                        f"to {within[4e-3]} of {n}."],
+                        f"Our assumed error is pessimistic. In simulation, with the CZ error that a current device reports (0.2%, gate errors only), "
+                        f"{sum(now[16])} of 9 instances at 16 spins and {sum(now[20])} of 9 at 20 spins meet the tolerance."],
                 not_enough=[f"Error mitigation alone: {small['within']} of 9 instances at 16 spins and {big['within']} of 9 at 20 spins.",
-                            f"Less noise alone: at these sizes a laptop needs {min(t[1]):.3f} to {max(t[1]):.2f} s, and the QPU an "
+                            f"Less noise alone: with that lower error, no instance is also faster. At these sizes a laptop needs {min(t[1]):.3f} to {max(t[1]):.2f} s, and the QPU an "
                             f"estimated {min(t[0]):.2f} to {max(t[0]):.2f} s."],
-                still_needs=["**Noise:** at least 8 of 9 instances within the tolerance, at 16 and 20 spins, first in simulation "
-                             "and then on hardware.",
-                             "**Hard to simulate:** a larger lattice where strong classical methods stop agreeing, checked with "
+                still_needs=["**Size:** a larger lattice where strong classical methods become slow or stop agreeing, checked with "
                              "better methods than ours.",
+                             "**Noise:** at least 8 of 9 instances within the tolerance on real hardware, not only in simulation.",
                              f"**Both at once:** 64 spins need {cz[0]:,} to {cz[-1]:,} CZ gates, so they need even less noise.",
                              "**Data:** the parameters of a real material; today it is a model magnet."])
 

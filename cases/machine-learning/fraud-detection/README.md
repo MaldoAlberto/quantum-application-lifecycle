@@ -3,8 +3,8 @@
 > Score card transactions for fraud with a quantum kernel (QSVM), and decide, for today's devices,
 > early fault tolerance and full fault tolerance, whether the QPU is worth booking.
 
-**Status:** last tested 2026-12-23. `pipeline.ipynb`: 61 cells, 0 errors, 3 to 12 min on a
-laptop, depending on its load. Everything quantum is simulated or estimated; nothing ran on hardware.
+**Status:** last tested 2026-12-23. `pipeline.ipynb`: 61 cells, 0 errors, 3 to 14 min on a
+laptop, depending on its load; a busy laptop can pass the 10-minute guideline of CONTRIBUTING.md. Everything quantum is simulated or estimated; nothing ran on hardware.
 
 ## Two questions, two answers
 

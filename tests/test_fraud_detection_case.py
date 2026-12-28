@@ -112,6 +112,15 @@ class Physics(unittest.TestCase):
         cls.np, cls.pl, cls.pr, cls.vr = np, pl, pr, vr
         cls.X = np.random.default_rng(7).normal(size=(4, 6))
 
+    def test_thresholds_of_the_rule(self):
+        def summary(wins=8, cz=20):
+            rows = [dict({"xgb": 0.5, "+logreg": 0.5, "+rbf-svm": 0.5},
+                         **{c: dict(val=0.7, cascade=0.6 if s < wins else 0.49) for c in ("ideal", "device")}) for s in range(8)]
+            return self.vr.summary(dict(name="x", kernel="projected", k=6, reps=2, pairs="line", cz=cz, depth=77, shots=1000,
+                                        circuits_per_tx=3, t_tx=0.02, rows=rows))
+        self.assertEqual([summary(wins=w)["device"]["quality"] for w in (6, 7)], [False, True])
+        self.assertEqual([summary(cz=c)["eligible"] for c in (124, 125)], [True, False])
+
     def test_features_match_pennylane(self):
         import pennylane as qml
         x, k = self.X[0], 6

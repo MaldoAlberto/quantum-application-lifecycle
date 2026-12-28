@@ -15,6 +15,8 @@ Added
 - Draft rule for a hardware check that any device can run (`cases/materials/spin-dynamics/hardware-check`). Nothing has run yet.
 - The draft hardware check now decides with the energy, because phase noise could hide gate errors in the magnetization.
 - Estimates of the hardware-check circuit for superconducting, trapped-ion and neutral-atom devices. Nothing has run on them.
+- Case 3: the main blocker is now size, not noise. With the CZ error that a current device reports, accuracy passes in
+  simulation, but a laptop stays faster. The verdict does not change. More tests for the decision thresholds of the three cases.
 - Issue forms to propose a problem and to challenge or repeat a result.
 - Tests for that experiment (`tests/test_asset_split_warm_start.py`).
 

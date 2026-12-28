@@ -58,6 +58,19 @@ class SpinMethodTests(unittest.TestCase):
     def test_extrapolation_recovers_exponential_decay(self):
         self.assertAlmostEqual(self.ex.extrapolate(0.8 * np.exp(-0.2), 0.8 * np.exp(-0.6)), 0.8)
 
+    def test_extrapolation_is_linear_when_the_sign_changes(self):
+        self.assertAlmostEqual(self.ex.extrapolate(0.1, -0.1), 0.2)
+
+    def test_qpu_time(self):
+        self.assertAlmostEqual(self.ex.qpu_time(2), 0.1504)          # 10,000 x (4.76 us + 10.28 us)
+        for o in json.loads((CASE / "results.json").read_text(encoding="utf-8"))["rows"]:
+            self.assertAlmostEqual(self.ex.qpu_time(o["r"]), o["qpu_s"])
+
+    def test_current_error_runs_use_the_same_instances(self):
+        r = json.loads((CASE / "results.json").read_text(encoding="utf-8"))
+        self.assertEqual([(o["N"], o["h"], o["t"], o["r"]) for o in r["current"]], [(o["N"], o["h"], o["t"], o["r"]) for o in r["rows"]])
+        self.assertEqual({o["p"] for o in r["current"]}, {0.00127})
+
     def test_stored_summary_follows_the_rule(self):
         r = json.loads((CASE / "results.json").read_text(encoding="utf-8"))
         self.assertEqual(self.ex.summary(r["rows"]), r["summary"])

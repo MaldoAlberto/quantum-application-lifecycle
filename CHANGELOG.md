@@ -7,6 +7,8 @@ Added
   how far each case got. Both describe stored results; the verdicts do not change.
 - Case 2 ran on quantum hardware (`ibm_kingston`), with rules written before each submission. The hybrid reaches the PR-AUC of
   the ideal kernel (0.802) and does not beat the classical second stages. The verdict stays NO-GO.
+- `SECTORS.md`: a card for each problem with what makes it hard, how far classical methods get and what is still open.
+  GO or NO-GO is now secondary there.
 
 Removed
 - The Spanish versions of the pipeline figures and their code. The repository is in English only.

@@ -20,6 +20,10 @@ TOLERANCE = 0.10      # relative change allowed in a layer value when a notebook
 STEPS = ("Works in simulation, without noise", "With noise, matches the strongest classical method tested",
          "Beats it in quality", "Takes less time", "Needs a QPU: a CPU cannot simulate it")
 
+QUESTIONS = ("What makes it hard?", "How far do classical methods get?", "What could a quantum computer add?",
+             "What is already answered, and with what evidence?", "What is still open, and what experiment would answer it?")
+CARDS = "<!-- CARDS:START -->", "<!-- CARDS:END -->"
+
 START, END = "<!-- DEMOS:START -->", "<!-- DEMOS:END -->"
 
 
@@ -33,7 +37,11 @@ def is_tie(differences):
 
 
 def asset_split():
-    d = next(s for s in load("cases/optimization/asset-split/warm_start.json")["summary"] if s["N"] == 16)
+    data = load("cases/optimization/asset-split/warm_start.json")
+    sizes = {s["N"]: s for s in data["summary"]}
+    missed = {N: sum(r["gw"] == 0 for r in data["rows"] if r["N"] == N) for N in sizes}
+    d = sizes[16]
+    assert sizes[8]["gw"] > sizes[12]["gw"] > d["gw"]       # the card says that the chance falls with size
     assert d["qaoa_ideal"] < d["gw"]        # the text below says that noise is not the blocker
     return dict(case="optimization/asset-split", tested="hybrid of Section 8.7, 16 assets",
                 metric="probability that one start reaches the optimum", quantum=d["qaoa_noisy"], control=d["gw"],
@@ -54,7 +62,19 @@ def asset_split():
                         "Not tested: more QAOA layers (p > 2) or other quantum methods.",
                         "**Hard to simulate:** the same gain at sizes a CPU cannot simulate.",
                         "**Time:** measured for the whole hybrid, not only for one circuit.",
-                        "**Data:** real returns; today they are synthetic."])
+                        "**Data:** real returns; today they are synthetic."],
+                hard_part="Size", card=[
+                    "**Size.** The number of possible splits doubles with each asset, and the general problem (MaxCut) is NP-hard. That is "
+                    "about the worst cases: at the sizes tested here, checking every split is still possible.",
+                    f"The exact answer is known up to 16 assets. One Goemans-Williamson start reaches it with probability "
+                    f"{sizes[8]['gw']:.2f} at 8 assets, {sizes[12]['gw']:.2f} at 12 and {d['gw']:.2f} at 16, on average. It never "
+                    f"reached it in {missed[12]} of {d['instances']} instances at 12 assets and in {missed[16]} of {d['instances']} at 16. "
+                    "We did not measure quality at larger sizes.",
+                    "Propose good starting splits for a classical local search.",
+                    f"QAOA with 1 or 2 layers does not give better starts than chance ({d['qaoa_ideal']:.3f} without noise, "
+                    f"{d['random']:.3f} at random, 16 assets). Evidence: simulation, {d['instances']} synthetic instances per size.",
+                    "From what size, and with what structure, do good classical solvers fail on real returns? Next experiment: run "
+                    "strong classical solvers on larger instances, before any quantum circuit."])
 
 
 def fraud_detection():
@@ -71,6 +91,8 @@ def fraud_detection():
     hw = load(base + "hardware/results.json")["detection"]
     ms, on_device = 1e3 * hw["s_per_transaction"], mean(hw["pr_auc"]["kernel_hardware"])
     assert hw["simulation_holds"] and not hw["beats_classical"]      # the text below says so
+    ends = [v["device"]["pr_auc"], *(v["controls"][k] for k in ("+logreg", "+rbf-svm"))]
+    assert max(ends) - min(ends) < 0.005        # the card says that they end at almost the same score
     tie = is_tie([r["device"]["cascade"] - r[name] for r in rows])
     cpu = next(r["cpu_s"] for r in load(base + "processors.json")["rows"] if (r["k"], r["batch"]) == (v["k"], 907))
     assert min(v["controls"][k] for k in ("+logreg", "+rbf-svm")) > base_pr        # a classical second stage also improves XGBoost
@@ -99,7 +121,18 @@ def fraud_detection():
                             "Less noise: the ideal, noise-free version does not pass it either."],
                 still_needs=[f"**Quality:** beat both classical second stages in at least 7 of 8 subsamples (now {wins} against the strongest).",
                         "**Hard to simulate:** outputs that depend on more than 30 qubits (now 5), without losing the result to noise.",
-                        "**Evidence:** a hardware run with 8 subsamples and the queue included, and more validation frauds (now 24 in the second stage)."])
+                        "**Evidence:** a hardware run with 8 subsamples and the queue included, and more validation frauds (now 24 in the second stage)."],
+                hard_part="Data (hypothesis)", card=[
+                    "**Probably the data, not the computation.** Fraud is rare (0.17% of the transactions), and three different second "
+                    f"models end at almost the same score ({min(ends):.3f} to {max(ends):.3f}). This is a hypothesis: the three used the same "
+                    "400 training rows and 6 features, so the limit can also come from that choice.",
+                    f"XGBoost alone reaches a PR-AUC of {base_pr:.3f}, and {v['controls'][name]:.3f} with a classical second model. We did not "
+                    "test every strong classical model.",
+                    "Compare the most suspicious 1% in a different way (a quantum kernel).",
+                    f"A second model helps, and a classical one helps as much as the quantum one. Evidence: simulation with {data['n_subsamples']} "
+                    f"training samples, and one IBM device with {len(hw['subsamples'])}.",
+                    "Is there information that no model is using? Next experiment: give the classical second models more rows and all "
+                    "the features. If the score rises, the limit was our choice and not the data."])
 
 
 def spin_dynamics():
@@ -113,6 +146,12 @@ def spin_dynamics():
     ideal = max(abs(o["ideal"] - o["ref"]) for o in data["rows"])
     assert within[8e-3] == big["within"] and ideal < tol
     cz = sorted({f["cz"] for f in data["frontier"] if f["L"] == 8})
+    best = {}           # 64 spins: the most precise setting that fits in memory, for each classical method
+    for f in (f for f in data["frontier"] if f["L"] == 8 and f["value"] is not None):
+        now_best = best.setdefault((f["h"], f["t"]), {}).get(f["method"])
+        if now_best is None or (f["setting"] > now_best["setting"]) == (f["method"] == "mps"):
+            best[f["h"], f["t"]][f["method"]] = f
+    apart = sum(abs(b["mps"]["value"] - b["spd"]["value"]) > tol for b in best.values())
     t = [o["qpu_s"] for o in data["rows"]], [o["classical_s"] for o in data["rows"]]
     return dict(case="materials/spin-dynamics", tested="Trotter circuit with error mitigation, 20 spins",
                 metric=f"share of instances within {tol} of the exact value", quantum=big["within"] / n, control=1.0,
@@ -137,7 +176,16 @@ def spin_dynamics():
                              "better methods than ours.",
                              "**Noise:** at least 8 of 9 instances within the tolerance on real hardware, not only in simulation.",
                              f"**Both at once:** 64 spins need {cz[0]:,} to {cz[-1]:,} CZ gates, so they need even less noise.",
-                             "**Data:** the parameters of a real material; today it is a model magnet."])
+                             "**Data:** the parameters of a real material; today it is a model magnet."],
+                hard_part="Physics and size", card=[
+                    "**The physics.** The spins become more correlated with time, and an exact description doubles with each spin.",
+                    f"Up to 20 spins a laptop needs at most {max(t[1]):.2f} s. At 64 spins, with our laptop limits, two classical methods differ "
+                    f"by more than the tolerance in {apart} of {len(best)} tests. That shows the limit of our settings, not of classical computing.",
+                    "Imitate the magnet directly: one qubit for each spin.",
+                    f"The algorithm is precise enough without noise (error at most {ideal:.3f}, tolerance {tol}), and a laptop is faster at these "
+                    "sizes. Evidence: simulation and time estimates; nothing has run on hardware.",
+                    "Where do the best classical methods stop being reliable? Next experiment: repeat the 64-spin tests with stronger "
+                    "classical methods and more memory, until they agree or clearly fail."])
 
 
 def reached(steps):
@@ -200,10 +248,22 @@ def demos():
     return "\n".join(out)
 
 
+def cards():
+    R = [f() for f in CASES]
+    today = {r["case"]: load(f"cases/{r['case']}/verdict.json")["horizons"][0]["verdict"] for r in R}
+    out = ["| Problem | Where the difficulty is | QPU today |", "|---|---|---|"]
+    out += [f"| [{r['problem']}](cases/{r['case']}/) | {r['hard_part']} | {today[r['case']]} |" for r in R] + [""]
+    for r in R:
+        out += [f"### {r['problem']}", ""] + [f"{i}. *{q}* {a}" for i, (q, a) in enumerate(zip(QUESTIONS, r["card"]), 1)] + [""]
+    return "\n".join(out)
+
+
 def sectors(text):
-    """SECTORS.md with the part between the markers rebuilt; the rest is written by hand."""
-    before, rest = text.split(START)
-    return before + START + "\n" + demos() + END + rest.split(END)[1]
+    """SECTORS.md with the parts between the markers rebuilt; the rest is written by hand."""
+    for (start, end), build in ((CARDS, cards), ((START, END), demos)):
+        before, rest = text.split(start)
+        text = before + start + "\n" + build() + end + rest.split(end)[1]
+    return text
 
 
 def compare(new, old):

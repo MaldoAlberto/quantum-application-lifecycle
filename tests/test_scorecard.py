@@ -25,6 +25,14 @@ class ScorecardTests(unittest.TestCase):
             self.assertIn(r["blocker"], blockers)
             self.assertTrue(r["sector"] and r["closer"] and r["not_enough"] and r["still_needs"])
 
+    def test_every_case_answers_the_five_questions(self):
+        for f in scorecard.CASES:
+            r = f()
+            self.assertEqual(len(r["card"]), len(scorecard.QUESTIONS))
+            self.assertTrue(r["hard_part"] and all(r["card"]))
+            self.assertIn("Next experiment:", r["card"][-1])
+            self.assertIn("Evidence:", r["card"][3])
+
     def test_issue_forms_linked_from_sectors_exist(self):
         names = re.findall(r"template=([\w-]+\.yml)", (ROOT / "SECTORS.md").read_text(encoding="utf-8"))
         self.assertEqual(len(names), 2)

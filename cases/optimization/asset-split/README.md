@@ -16,8 +16,6 @@ Question 1 describes results that were already known; it is not a pre-set test. 
 
 ![The 8-layer pipeline for this case](figures/pipeline.png)
 
-Spanish version of the figure: [figures/pipeline_es.png](figures/pipeline_es.png).
-
 ## Problem
 
 The asset split is weighted MaxCut on the correlation graph, with w_ij = rho_ij for rho_ij > 0.15.
@@ -175,8 +173,6 @@ From the independent review (2026-12-17):
   pandas ~= 2.1, while this run used numpy 2.4.6 and pandas 3.1.2.
 - **Routing determinism.** pytket routing is not fully deterministic between runs; CZ counts at
   N >= 32 can move by a few percent.
-- **Spanish figure.** Row 6 of `pipeline_es.png` shows more precision ("Λ = 1,33 ... 10,2") than
-  the English one ("1.3 ... 10"). Cosmetic.
 - **Data.** Synthetic returns only; a real-market instance is future work.
 
 ## Files
@@ -193,7 +189,7 @@ From the independent review (2026-12-17):
   last cell and validated against `../../../schema/verdict.schema.json`.
 - `warm_start.py`: QAOA as a start for local search, with its pre-set rule; `warm_start.json`: its results.
 - `qfin.py`: data model, triangle and random edge removal, QAOA circuits, encoded circuit.
-- `figures/`: `pipeline.png`, `pipeline_es.png`, `scaling.png`, `stim_lambda.png`.
+- `figures/`: `pipeline.png`, `scaling.png`, `stim_lambda.png`.
 - `catalyst-demo/`: the companion Catalyst + JAX demo (triangle removal, repetition-code budget).
 
 ## Run

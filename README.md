@@ -3,7 +3,6 @@
 **Open-source tools to decide which quantum application is worth it, today and in the near future.**
 
 > The QPU is not a luxury: it is a tool, and you must understand when to use it.
-> *La QPU no es un lujo: es una herramienta, y hay que entender en qué momento usarla.*
 
 Most quantum demos stop at an algorithm that returns a number. Real projects break between the
 algorithm and the decision. This repository is a method for closing that gap: take one application

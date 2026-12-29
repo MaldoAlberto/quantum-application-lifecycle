@@ -152,7 +152,6 @@ md(r"""
 ## Why this tutorial matters
 
 > **The QPU is not a luxury: it is a tool, and you must understand when to use it.**
-> *La QPU no es un lujo: es una herramienta, y hay que entender en qué momento usarla.*
 
 The question this tutorial answers: **which quantum application is worth it, today and in the
 near future, and how do you decide with open-source tools?** The answer is not a belief about
@@ -1504,31 +1503,17 @@ md(r"""
 
 ### 8.6 The pipeline in one figure
 
-Eight boxes, one per layer: the tool, where it runs, and the one number this run produced, in
-English and Spanish.
+Eight boxes, one per layer: the tool, where it runs, and the one number this run produced.
 """)
 code(r"""
 TOOLS = {
     "en": ["networkx + PennyLane", "NumPy", "PennyLane + Catalyst (JAX)", "pytket",
            "Mitiq", "Stim + PyMatching", "Microsoft Resource Estimator", "decision rule"],
 }
-TOOLS["es"] = ["networkx + PennyLane", "NumPy", "PennyLane + Catalyst (JAX)", "pytket",
-               "Mitiq", "Stim + PyMatching", "Microsoft Resource Estimator", "regla de decisión"]
-num_es = dict(FIG)
-num_es[1] = f"{n} qubits · {f['n_zz_terms']} términos"
-num_es[2] = f"C* = {C_max:.2f} en {1e3*t_bf:.2f} ms".replace(".", ",")
-num_es[3] = f"ratio {r_ideal[P_BEST]:.3f} (p={P_BEST})".replace(".", ",")
-num_es[4] = f"{s0['2q']} → {s1['2q']} puertas de 2 qubits en una línea"
-num_es[5] = f"ratio {zb['noisy']:.2f} ruido → {zb['zne_ro']:.2f} ZNE (ideal {zb['ideal']:.2f})".replace(".", ",")
-num_es[6] = f"Λ = {L8:.2f} con p = 8e-3 (casi umbral); Λ = {L_fit:.1f} con p = 1e-3".replace(".", ",")
-num_es[7] = f"d={ms_ft['d']} · {ms_ft['phys']:,} qubits fís. · {ms_ft['factories']} fábricas T".replace(",", ".")
-num_es[8] = "NO-GO con 8 activos: gana lo clásico"
-RUNS = {"en": ["CPU", "CPU", "CPU+QPU loop", "CPU (GPU opt.)", "QPU shots + CPU", "QPU + decoder", "CPU", "CPU"],
-        "es": ["CPU", "CPU", "bucle CPU+QPU", "CPU (GPU opc.)", "disparos QPU + CPU", "QPU + decodificador", "CPU", "CPU"]}
+RUNS = {"en": ["CPU", "CPU", "CPU+QPU loop", "CPU (GPU opt.)", "QPU shots + CPU", "QPU + decoder", "CPU", "CPU"]}
 pipeline_figure([(TOOLS["en"][k], FIG[k + 1], RUNS["en"][k]) for k in range(8)], "en", "figures/pipeline.png")
-pipeline_figure([(TOOLS["es"][k], num_es[k + 1], RUNS["es"][k]) for k in range(8)], "es", "figures/pipeline_es.png")
 for k in range(1, 9):
-    print(k, "|", FIG[k], "|", num_es[k])
+    print(k, "|", FIG[k])
 display(Image("figures/pipeline.png", width=540))
 print(f"total notebook wall-clock: {time.perf_counter() - T_START:.0f} s")
 print("free disk: %.2f GB" % (shutil.disk_usage("/").free / 1e9))

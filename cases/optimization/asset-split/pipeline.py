@@ -723,7 +723,7 @@ def scaling_figure(sc, NS, marks, path):
 
 
 # --------------------------------------------------------------------------
-# Pipeline figure (1080 x 1350, EN / ES)
+# Pipeline figure (1080 x 1350)
 # --------------------------------------------------------------------------
 TEXT = {
     "en": dict(
@@ -733,14 +733,6 @@ TEXT = {
         foot="Synthetic data; everything simulated on a laptop CPU. Tag = where the layer runs in a hybrid deployment.",
         names=["Formulation", "Classical baseline", "Algorithm", "Compilation",
                "Noise + mitigation", "Error correction", "Fault-tolerant estimate", "Decision"],
-    ),
-    "es": dict(
-        title="Una aplicación cuántica, ocho capas",
-        sub="Herramientas de código abierto para decidir qué aplicación cuántica vale la pena, hoy y en el futuro cercano.",
-        frame="La QPU no es un lujo: es una herramienta, y hay que entender en qué momento usarla.",
-        foot="Datos sintéticos; todo simulado en la CPU de un portátil. Etiqueta = dónde corre la capa en un despliegue híbrido.",
-        names=["Formulación", "Línea base clásica", "Algoritmo", "Compilación",
-               "Ruido + mitigación", "Corrección de errores", "Estimación tolerante a fallos", "Decisión"],
     ),
 }
 
@@ -762,7 +754,7 @@ def pipeline_figure(rows, lang, path):
     fig.patch.set_facecolor("#FAFAF7")
     ink, muted = "#1F2430", "#5A6070"
     ax.text(60, 1290, tx["title"], fontsize=32, weight="bold", color=ink, va="center")
-    ax.text(60, 1240, tx["sub"], fontsize=11.5 if lang == "es" else 12.5, color=muted, va="center")
+    ax.text(60, 1240, tx["sub"], fontsize=12.5, color=muted, va="center")
     colors = ["#DCE8F5"] * 2 + ["#E6F2EA"] * 2 + ["#FBEFD9"] * 2 + ["#EDE6F5"] * 2
     edge = ["#4C78A8"] * 2 + ["#3E8E5E"] * 2 + ["#C48A1C"] * 2 + ["#7B5EA7"] * 2
     top, h, gap = 1192, 122, 12

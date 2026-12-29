@@ -8,6 +8,9 @@ Added
 - Case 2 ran on quantum hardware (`ibm_kingston`), with rules written before each submission. The hybrid reaches the PR-AUC of
   the ideal kernel (0.802) and does not beat the classical second stages. The verdict stays NO-GO.
 
+Removed
+- The Spanish versions of the pipeline figures and their code. The repository is in English only.
+
 Corrected in case 2
 - The QPU time was too optimistic: 20 ms per transaction estimated, about 47 ms charged on hardware without the wait between shots
   and 811 ms with the default wait.

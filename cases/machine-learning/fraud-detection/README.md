@@ -18,8 +18,6 @@ Question 1 was added after seeing the results, so it is a description, not a pre
 
 ![The 8-layer pipeline for this case](figures/pipeline.png)
 
-Spanish version of the figure: [figures/pipeline_es.png](figures/pipeline_es.png).
-
 ## The problem
 
 Public ULB credit-card fraud data: 284,807 transactions, 492 frauds (0.17%), features V1..V28
@@ -366,7 +364,7 @@ on the dataset page.
 - `hardware/results.json`: aggregated results of the runs on an IBM device. The rules written before each run are in the same folder.
 - `verdict.json`: machine-readable results (8 layers, 3 horizons), written by the notebook's last
   cell and validated against `../../../schema/verdict.schema.json`.
-- `figures/`: `pipeline.png`, `pipeline_es.png`, `scaling.png`, `noise_kernel.png`,
+- `figures/`: `pipeline.png`, `scaling.png`, `noise_kernel.png`,
   `processors.png`, `crossover.png`.
 
 ## Run

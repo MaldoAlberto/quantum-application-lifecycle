@@ -90,7 +90,6 @@ md(r"""
 ## Why this tutorial matters
 
 > **The QPU is not a luxury: it is a tool, and you must understand when to use it.**
-> *La QPU no es un lujo: es una herramienta, y hay que entender en qué momento usarla.*
 
 Fraud scoring is a real-time task: a card network scores each transaction in milliseconds, and
 gradient-boosted trees do it in microseconds. A quantum kernel can look competitive in an
@@ -1054,21 +1053,8 @@ code(r"""
 FIG[8] = "NO-GO on all horizons" if set(H.values()) == {"NO-GO"} else "see verdict"
 TOOLS = {"en": ["pandas + scikit-learn PCA", "scikit-learn + XGBoost", "PennyLane fidelity kernel + SVC",
                 "pytket", "Mitiq ZNE", "Stim + PyMatching", "Microsoft Resource Estimator", "four checks per horizon"]}
-TOOLS["es"] = TOOLS["en"][:7] + ["cuatro pruebas por horizonte"]
 RUNS = {"en": ["CPU", "CPU", "CPU+QPU loop", "CPU", "QPU + CPU", "QPU + decoder", "CPU", "CPU"]}
-RUNS["es"] = ["CPU", "CPU", "bucle CPU+QPU", "CPU", "QPU + CPU", "QPU + decodificador", "CPU", "CPU"]
-num_es = {k: v for k, v in FIG.items()}
-num_es[1] = f"división temporal; k = {K_MAIN} rasgos PCA = {K_MAIN} qubits; n = {N_MAIN}"
-num_es[2] = (f"PR-AUC {BEST_MATCHED[2]['pr_auc']:.2f} igualado, {BEST_FULL[2]['pr_auc']:.2f} completo; "
-             f"XGBoost {LAT['batched'] * 1e6:.1f} µs/transacción").replace(".", ",")
-num_es[3] = f"PR-AUC QSVM {QM['test']['pr_auc']:.2f} (ideal); {QM['n_sv']} vectores soporte".replace(".", ",")
-num_es[4] = f"{COMP[K_MAIN]['line']['2q']} CZ con k={K_MAIN}, {COMP[8]['line']['2q']} con k=8 (línea)"
-num_es[5] = f"error del kernel {ERR_NOISY:.2f} ruido → {ERR_ZNE:.2f} ZNE".replace(".", ",")
-num_es[6] = f"Λ = {LAM[1e-3]:.1f} con p = 1e-3; Λ = {LAM[8e-3]:.2f} con p = 8e-3".replace(".", ",")
-num_es[7] = f"{FT['phys']:,} qubits; {T_FT_TX:,.0f} s por transacción (FT)".replace(",", ".")
-num_es[8] = "NO-GO en los tres horizontes" if set(H.values()) == {"NO-GO"} else "ver veredicto"
 pipeline_figure([(TOOLS["en"][k], FIG[k + 1], RUNS["en"][k]) for k in range(8)], "en", "figures/pipeline.png")
-pipeline_figure([(TOOLS["es"][k], num_es[k + 1], RUNS["es"][k]) for k in range(8)], "es", "figures/pipeline_es.png")
 display(Image("figures/pipeline.png", width=540))
 RUNTIME_S = time.perf_counter() - T_START
 print(f"total notebook wall-clock: {RUNTIME_S:.0f} s")

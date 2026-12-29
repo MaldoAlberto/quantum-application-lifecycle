@@ -590,14 +590,6 @@ TEXT = {
         names=["Formulation", "Classical baseline", "Algorithm", "Compilation",
                "Noise + mitigation", "Error correction", "Fault-tolerant estimate", "Decision"],
     ),
-    "es": dict(
-        title="Una aplicación cuántica, ocho capas",
-        sub="Caso 2: detección de fraude con un kernel cuántico. ¿Compensa la QPU?",
-        frame="La QPU no es un lujo: es una herramienta, y hay que entender en qué momento usarla.",
-        foot="Datos públicos de fraude ULB; lo cuántico simulado o estimado, salvo una prueba en un equipo de IBM.",
-        names=["Formulación", "Línea base clásica", "Algoritmo", "Compilación",
-               "Ruido + mitigación", "Corrección de errores", "Estimación tolerante a fallos", "Decisión"],
-    ),
 }
 
 

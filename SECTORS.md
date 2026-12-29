@@ -32,6 +32,7 @@ Demo: [machine-learning/fraud-detection](cases/machine-learning/fraud-detection/
 - A new kernel design cut the estimated QPU time per transaction from 8.3 s to 0.02 s.
 - A line of 6 qubits needs 20 CZ gates instead of 92, and passes the noise check.
 - Sending only the most suspicious 1% to the quantum step makes the workload small.
+- It ran on an IBM device: PR-AUC 0.802, as the ideal kernel gives, at about 47 ms per transaction without queue.
 
 **What was tested and is not enough**
 
@@ -42,7 +43,7 @@ Demo: [machine-learning/fraud-detection](cases/machine-learning/fraud-detection/
 
 - **Quality:** beat both classical second stages in at least 7 of 8 subsamples (now 3 against the strongest).
 - **Hard to simulate:** outputs that depend on more than 30 qubits (now 5), without losing the result to noise.
-- **Evidence:** a hardware run with the queue included, and more validation frauds (now 24 in the second stage).
+- **Evidence:** a hardware run with 8 subsamples and the queue included, and more validation frauds (now 24 in the second stage).
 
 ### Finance: Split correlated assets into two baskets
 

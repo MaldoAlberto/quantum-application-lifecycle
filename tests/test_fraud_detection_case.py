@@ -121,6 +121,20 @@ class Physics(unittest.TestCase):
         self.assertEqual([summary(wins=w)["device"]["quality"] for w in (6, 7)], [False, True])
         self.assertEqual([summary(cz=c)["eligible"] for c in (124, 125)], [True, False])
 
+    def test_hardware_results_follow_the_written_rules(self):
+        from statistics import mean
+        base = Path(self.vr.__file__).parent
+        hw = json.loads((base / "hardware" / "results.json").read_text(encoding="utf-8"))
+        rows = {r["seed"]: r for r in next(r for r in json.loads((base / "variants.json").read_text(encoding="utf-8"))["runs"]
+                                           if r["name"] == "proj-line-r2-k6")["rows"]}
+        d = hw["detection"]; p = d["pr_auc"]; h = p["kernel_hardware"]
+        self.assertTrue(all(r["rms"] <= hw["pilot"]["accept_rms"] for r in hw["pilot"]["runs"].values()))
+        self.assertEqual(d["simulation_holds"], abs(mean(h) - mean(p["kernel_ideal"])) <= 0.005)
+        self.assertEqual(d["beats_classical"], all(a > b for n in ("+logreg", "+rbf-svm") for a, b in zip(h, p[n])))
+        for n in ("+logreg", "+rbf-svm"):       # the same classical results as in simulation
+            for s, value in zip(d["subsamples"], p[n]):
+                self.assertAlmostEqual(value, rows[s][n], places=9)
+
     def test_features_match_pennylane(self):
         import pennylane as qml
         x, k = self.X[0], 6

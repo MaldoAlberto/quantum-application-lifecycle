@@ -3,14 +3,14 @@
 > Score card transactions for fraud with a quantum kernel (QSVM), and decide, for today's devices,
 > early fault tolerance and full fault tolerance, whether the QPU is worth booking.
 
-**Status:** last tested 2026-12-23. `pipeline.ipynb`: 61 cells, 0 errors, 3 to 14 min on a
-laptop, depending on its load; a busy laptop can pass the 10-minute guideline of CONTRIBUTING.md. Everything quantum is simulated or estimated; nothing ran on hardware.
+**Status:** last tested 2026-12-28. `pipeline.ipynb`: 63 cells, 0 errors, 3 to 14 min on a
+laptop, depending on its load; a busy laptop can pass the 10-minute guideline of CONTRIBUTING.md. Everything quantum is simulated or estimated, except the [hardware runs](#on-real-hardware).
 
 ## Two questions, two answers
 
 | Question | Compared with | Answer today |
 |---|---|---|
-| **1. Does the quantum component work?** | chance, its own ideal version, the time limit | **Yes, in simulation.** With device noise and shots, validation PR-AUC is 0.717 (chance: 0.006; ideal: 0.722), at about 20 ms per transaction without queue or job overhead. Not yet tested on hardware |
+| **1. Does the quantum component work?** | chance, its own ideal version, the time limit | **Yes, in simulation and on one IBM device.** In simulation, validation PR-AUC is 0.717 (chance: 0.006; ideal: 0.722). On hardware, test PR-AUC as a second stage is 0.802, as the ideal kernel gives (4 subsamples), at about 47 ms per transaction without the queue ([details](#on-real-hardware)) |
 | **2. Is it worth using a QPU?** | the best classical alternative | **No (NO-GO).** As a second stage it lifts XGBoost from 0.787 to 0.803, but logistic regression reaches 0.802, and a CPU can simulate the circuit |
 
 Question 1 was added after seeing the results, so it is a description, not a pre-set test. The verdict in
@@ -176,7 +176,7 @@ about 28 minutes of QPU time; the 907 doubtful ones take 18 s.
 | 1. The circuit cannot be simulated at a reasonable cost | No: 6 qubits, and each output depends on 5 |
 | 2. The result beats the best classical option | No: a tie |
 | 3. Noise does not erase the gain | Tolerated in simulation, but there is no gain to keep |
-| 4. The total time, queue included, fits the problem | Compute time fits (20 ms); the queue is not measured |
+| 4. The total time, queue included, fits the problem | Fits only without the wait between shots (about 47 ms charged; 811 ms with the default wait); the queue is not included |
 
 To find that point we also timed a **dense** circuit (all pairs), where every output depends on all qubits:
 
@@ -237,7 +237,7 @@ verdict would still be NO-GO, because of quality.
 
 - **It avoids spending QPU time on the wrong design.** Evaluating the first design in full needs about 520,000
   circuits and 3.6 hours of QPU time; the selected variant needs about 5,100 circuits and 34 seconds.
-- **It names the blocker.** It was time (8.3 s per transaction); at 0.02 s, it is now quality.
+- **It names the blocker.** It was time (8.3 s per transaction); at an estimated 0.02 s (about 0.05 s on hardware), it is now quality.
 - **It shows that better hardware alone is not enough.** With full error correction the estimate is 0.67 s per
   transaction: fewer errors, but each shot is slower.
 - **It makes the decision repeatable.** When the model, the hardware or the problem changes, run the same checks.
@@ -285,6 +285,38 @@ horizon.
 - arXiv:2111.05451, Shaydulin and Wild, "Importance of Kernel Bandwidth in Quantum Machine
   Learning".
 
+## On real hardware
+
+**On real hardware** (2026-12-28, `ibm_kingston`, IBM Heron r2, 6 qubits, 1,000 shots, no error mitigation). The rules were
+written before each submission: `hardware/PROTOCOL-pilot.md` and `hardware/PROTOCOL-detection.md`.
+
+**Pilot.** 40 transactions, 120 circuits. Error of the measured values (RMS): 0.039, against 0.064 expected from our noise
+model and a limit of 0.095. **Accepted.**
+
+**Detection.** Every quantum feature of 4 training subsamples, the doubtful 1% of validation and the doubtful 1% of test
+was measured: 2,813 transactions.
+
+| Second stage after XGBoost | Test PR-AUC, mean of 4 | Hardware kernel wins |
+|---|---|---|
+| None | 0.7866 | 4 of 4 |
+| Logistic regression | 0.8023 | 2 of 4 |
+| RBF-SVM | 0.8035 | 0 of 4 |
+| Quantum kernel, ideal | 0.8025 | |
+| **Quantum kernel, hardware** | **0.8019** | |
+
+- **Does the simulation hold?** Yes: the difference is 0.0006 and the limit was 0.005.
+- **Does it beat the classical second stages?** No. It had to win 4 of 4 against both.
+- **Time.** About 47 ms per transaction charged without the wait between shots, and 811 ms with the default wait (250 us).
+  Our estimate was 20 ms. The queue and the start of each job are not included.
+- **Limits.** 4 subsamples instead of 8, one device, one day, one line of qubits, and a test set that was already used.
+
+The verdict stays NO-GO.
+
+**Compare it yourself.** The notebook reads `hardware/results.json` in Section 8.3 and prints it next to the simulation. It is optional:
+without the file, the notebook skips that comparison. To compare another device, use a file with the same fields. The
+file has aggregated results only, because the measured values of each transaction derive from the original data. The scripts that
+sent the circuits are not included; `python variants.py pilot <directory>` writes the pilot circuits as OpenQASM.
+
 ## Known limitations
 
 - **One time split.** Section 8.3 repeats the training subsample 8 times, but all 8 share one test set, and
@@ -331,6 +363,7 @@ on the dataset page.
 - `resources.py`: composition and share of each resource of the selected variant.
 - `variants.py`: the 8 variants, the pre-set rules and the pilot circuits. `variants.json`: its results.
   `more_qubits.json`: the follow-up with 8, 10 and 12 qubits.
+- `hardware/results.json`: aggregated results of the runs on an IBM device. The rules written before each run are in the same folder.
 - `verdict.json`: machine-readable results (8 layers, 3 horizons), written by the notebook's last
   cell and validated against `../../../schema/verdict.schema.json`.
 - `figures/`: `pipeline.png`, `pipeline_es.png`, `scaling.png`, `noise_kernel.png`,

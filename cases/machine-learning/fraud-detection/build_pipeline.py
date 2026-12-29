@@ -50,7 +50,7 @@ By the end of this notebook you should be able to answer five practical question
 5. **Could a fault-tolerant machine score transactions in real time?**
 
 **Scope, stated up front.** Real, public data. Every quantum number is a **simulation** or an
-**estimate** on a laptop CPU; nothing ran on hardware. The noise model uses typical
+**estimate** on a laptop CPU, except the IBM hardware runs reported in Section 8.3. The noise model uses typical
 superconducting-like error rates (the same as case 1), not the calibration of any specific device.
 
 **Who this is for.** Basic Python and the idea that a qubit is measured as 0 or 1 with some
@@ -958,8 +958,39 @@ print("ideal gain (wins of 8):", {b: (round(g, 4), w) for b, (g, w) in CAND["ide
 md(r"""
 **Reading the output.** Redesigning the kernel removes the latency and noise blockers that the fidelity kernel
 had. What remains is quality: the quantum second stage improves XGBoost, but a logistic regression or an RBF-SVM
-in the same place does about as well. A hardware run of the candidate can test the noise, time and capacity
+in the same place does about as well. A hardware run of the candidate tests the noise and time
 estimates. It cannot show an advantage, because a laptop simulates the circuit.
+
+<a id="sec-8-3-hw"></a>
+
+**On real hardware** (2026-12-28, `ibm_kingston`, IBM Heron r2, 6 qubits, 1,000 shots, no error mitigation). The rules were
+written before each submission: `hardware/PROTOCOL-pilot.md` and `hardware/PROTOCOL-detection.md`.
+""")
+code(r"""
+HARDWARE_JSON = "hardware/results.json"      # optional; use your own file with the same fields to compare another device
+HW = json.load(open(HARDWARE_JSON)) if os.path.exists(HARDWARE_JSON) else None
+if HW is None:
+    print("no hardware results found: this comparison is skipped, and the rest of the notebook does not need it")
+else:
+    print(f"{HW['device']}, {HW['date']}")
+    print(f"pilot: error of the measured values (RMS); noise model {HW['pilot']['model_rms']:.4f}, limit {HW['pilot']['accept_rms']:.4f}")
+    for name, r in HW["pilot"]["runs"].items():
+        print(f"    {name:12s} {r['rms']:.4f}, {1e3 * r['s_per_transaction']:.0f} ms per transaction ({r['wait_us']} us wait between shots)")
+    D = HW["detection"]
+    print(f"time per transaction: {1e3 * CAND['t_tx']:.0f} ms estimated here, {1e3 * D['s_per_transaction']:.0f} ms charged on hardware (no queue)")
+    print(f"detection, test PR-AUC, mean of {len(D['subsamples'])} subsamples ({D['transactions']:,} transactions measured)")
+    for name, v in D["pr_auc"].items():
+        g = np.array(D["pr_auc"]["kernel_hardware"]) - np.array(v)
+        print(f"    {name:28s} {np.mean(v):.4f}" + ("" if name == "kernel_hardware" else f", hardware minus this {g.mean():+.4f}, wins {(g > 0).sum()} of {len(g)}"))
+""")
+md(r"""
+The hardware agrees with the simulation, and the noise of this device was lower than the one we assumed. The hybrid
+improves XGBoost alone, but it does not beat the classical second stages. The verdict stays NO-GO.
+
+Our time estimate was too optimistic: 20 ms per transaction, against about 47 ms charged without the wait between
+shots, and 811 ms with the default wait, which is above the 100 ms limit. The checks above keep the estimate that was fixed before the run.
+
+Limits: 4 subsamples instead of 8, one device, one day, and a test set that was already used.
 
 **Would more qubits help?** An exploratory follow-up repeats the same design with 8, 10 and 12 qubits
 (`more_qubits.json`; rule in the header of `variants.py`).
@@ -1114,6 +1145,7 @@ verdict = {
         "Noise model stated, not calibrated: depolarizing 3e-4 (1q), 8e-3 on each qubit after a CZ (about 1.6% per CZ), 1.5% readout; ZNE values exact (no shot noise)",
         "Shots per entry resolve the entry to 10% of the off-diagonal spread; ZNE multiplies shots by 3 x sum(Richardson weights^2)",
         f"Physical shot time = depth x {LAYER_NS:.0f} ns + {READ_RESET_US:.0f} us readout/reset; no queue or job overhead",
+        *([] if HW is None else [f"Hardware run on {HW['device']}, {HW['date']}: {1e3 * D['s_per_transaction']:.0f} ms charged per transaction without the wait between shots, so the time estimate above is optimistic; PR-AUC {np.mean(D['pr_auc']['kernel_hardware']):.3f} as a second stage ({len(D['subsamples'])} subsamples)"]),
         "Resource Estimator gets logical counts (rotations, rotation depth), not a compiled program",
         f"Real-time scoring budget {LATENCY_BUDGET_S * 1e3:.0f} ms per transaction (order of magnitude)",
     ],
@@ -1223,7 +1255,7 @@ We took one machine-learning application through the eight layers:
 
 | Question | Compared with | Answer today |
 |---|---|---|
-| **1. Does the quantum component work?** | chance, its own ideal version, the time limit | **Yes, in simulation.** With device noise and shots, validation PR-AUC is 0.717 (chance: 0.006; ideal: 0.722), at about 20 ms per transaction without queue or job overhead. Not yet tested on hardware |
+| **1. Does the quantum component work?** | chance, its own ideal version, the time limit | **Yes, in simulation and on one IBM device.** In simulation, validation PR-AUC is 0.717 (chance: 0.006; ideal: 0.722). On hardware, test PR-AUC as a second stage is 0.802, as the ideal kernel gives (4 subsamples), at about 47 ms per transaction without the queue ([Section 8.3](#sec-8-3-hw)) |
 | **2. Is it worth using a QPU?** | the best classical alternative | **No (NO-GO).** As a second stage it lifts XGBoost from 0.787 to 0.803, but logistic regression reaches 0.802, and a CPU can simulate the circuit |
 
 Question 1 was added after seeing the results, so it is a description, not a pre-set test. The verdict in
@@ -1243,7 +1275,8 @@ circuit and time per shot before comparing accuracy tables.
    fraction holds (it sets the time per transaction).
 2. **Trainable kernels**, and a classical surrogate (random Fourier features) for the IQP-style kernel.
 3. **A hardware pilot** of the selected variant: `python variants.py pilot <directory>` writes 120
-   OpenQASM circuits and the expected values. It tests the noise model, not an advantage.
+   OpenQASM circuits and the expected values. It tests the noise model, not an advantage. We ran it on one IBM device
+   (Section 8.3); a run on another device is welcome.
 4. **A different task** where latency is not critical (batch, overnight risk) and check if the
    verdict changes for the "later" horizon.
 

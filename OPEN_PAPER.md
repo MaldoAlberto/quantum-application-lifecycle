@@ -7,7 +7,7 @@ yet. This page is the plan, and it can change.
 
 ## Where we are
 
-- The published cases are simulated or estimated. Nothing has run on quantum hardware.
+- The published cases are simulated or estimated, except the fraud case, whose circuit also ran on one IBM device.
 - The cases were chosen by us, not by someone who owns the problem.
 - The rules of the current cases were published together with their results, so nobody outside can check which came first.
 - We know of no independent repetition of a result.
@@ -41,7 +41,7 @@ A draft makes sense when all of these are true:
 - [ ] At least one problem brought by someone who has it
 - [ ] The rule of every new case published before its results
 - [ ] At least one result repeated by someone outside the project
-- [ ] At least one run on quantum hardware
+- [x] At least one run on quantum hardware (fraud case, one IBM device)
 - [ ] The closest published work read in full and compared case by case
 
 If the cases show nothing beyond the closest published work, we will say so here and keep the repository as a learning resource.

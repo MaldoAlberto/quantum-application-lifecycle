@@ -2,7 +2,7 @@
   "case_id": "machine-learning/fraud-detection",
   "domain": "machine-learning",
   "title": "Card-fraud scoring with quantum kernels (fidelity and projected) on the ULB data set",
-  "last_tested": "2026-12-23",
+  "last_tested": "2026-12-28",
   "versions": {
     "numpy": "2.4.6",
     "pandas": "3.1.2",
@@ -208,6 +208,7 @@
     "Noise model stated, not calibrated: depolarizing 3e-4 (1q), 8e-3 on each qubit after a CZ (about 1.6% per CZ), 1.5% readout; ZNE values exact (no shot noise)",
     "Shots per entry resolve the entry to 10% of the off-diagonal spread; ZNE multiplies shots by 3 x sum(Richardson weights^2)",
     "Physical shot time = depth x 60 ns + 2 us readout/reset; no queue or job overhead",
+    "Hardware run on ibm_kingston (IBM Heron r2), 2026-12-28: 47 ms charged per transaction without the wait between shots, so the time estimate above is optimistic; PR-AUC 0.802 as a second stage (4 subsamples)",
     "Resource Estimator gets logical counts (rotations, rotation depth), not a compiled program",
     "Real-time scoring budget 100 ms per transaction (order of magnitude)"
   ],
